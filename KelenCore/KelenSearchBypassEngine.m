@@ -8,6 +8,8 @@
 
 static char * (*orig_strstr)(const char *big, const char *little);
 static int    (*orig_strcmp)(const char *s1, const char *s2);
+static int    (*orig_strcasecmp)(const char *s1, const char *s2);
+static int    (*orig_strncmp)(const char *s1, const char *s2, size_t n);
 
 static BOOL kelen_str_active(void) {
     return Kelen_BypassActive() && Kelen_ModuleActive(@"KelenHookStrings");
@@ -53,10 +55,26 @@ static int r_strcmp(const char *s1, const char *s2) {
     return orig_strcmp(s1, s2);
 }
 
+static int r_strcasecmp(const char *s1, const char *s2) {
+    if (kelen_str_active() && (kelen_text_forbidden(s1) || kelen_text_forbidden(s2))) {
+        return -1;
+    }
+    return orig_strcasecmp(s1, s2);
+}
+
+static int r_strncmp(const char *s1, const char *s2, size_t n) {
+    if (kelen_str_active() && (kelen_text_forbidden(s1) || kelen_text_forbidden(s2))) {
+        return -1;
+    }
+    return orig_strncmp(s1, s2, n);
+}
+
 void Init_KSearchStrings(void) {
     struct rebinding r[] = {
-        {"strstr", (void *)r_strstr, (void **)&orig_strstr},
-        {"strcmp", (void *)r_strcmp, (void **)&orig_strcmp}
+        {"strstr",    (void *)r_strstr,    (void **)&orig_strstr},
+        {"strcmp",    (void *)r_strcmp,    (void **)&orig_strcmp},
+        {"strcasecmp",(void *)r_strcasecmp,(void **)&orig_strcasecmp},
+        {"strncmp",   (void *)r_strncmp,   (void **)&orig_strncmp}
     };
     rebind_symbols(r, sizeof(r) / sizeof(r[0]));
 }

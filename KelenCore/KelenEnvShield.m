@@ -1,4 +1,5 @@
 #import "Kelen_MasterSync.h"
+#import "fishhook.h"
 #import <objc/runtime.h>
 #import <string.h>
 #import <stdlib.h>
@@ -11,6 +12,7 @@
 extern char **environ;
 
 static IMP orig_processInfo_env = NULL;
+static char *(*orig_getenv)(const char *);
 
 static BOOL kelen_env_active(void) {
     return Kelen_BypassActive() && Kelen_ModuleActive(@"KelenHookEnv");
@@ -58,8 +60,22 @@ static NSDictionary *kelen_processInfo_environment(id self, SEL _cmd) {
     return m;
 }
 
+// getenv(): app con doc tung bien moi truong qua API nay sau khi environ da gan rong.
+static char *r_getenv(const char *name) {
+    if (kelen_env_active() && name &&
+        kelen_env_key_forbidden([NSString stringWithUTF8String:name])) {
+        return NULL;
+    }
+    return orig_getenv(name);
+}
+
 void Init_KEnvShield(void) {
     kelen_scrub_c_environ();
+
+    struct rebinding env_reb[] = {
+        {"getenv", (void *)r_getenv, (void **)&orig_getenv}
+    };
+    rebind_symbols(env_reb, sizeof(env_reb) / sizeof(env_reb[0]));
 
     Class cls = objc_getClass("NSProcessInfo");
     if (!cls) return;

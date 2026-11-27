@@ -2,15 +2,18 @@
 #import "fishhook.h"
 #import <sys/sysctl.h>
 #import <sys/proc.h>
+#import <sys/utsname.h>
 #import <string.h>
 #import <stdlib.h>
 
 // ============================================================================
-// MO-DUN SYSCTL: lam sach co debug (P_TRACED) va bo dau vet trong bootargs.
+// MO-DUN SYSCTL: lam sach co debug (P_TRACED), bo dau vet trong bootargs,
+// va gia lap thong tin kernel qua uname().
 // ============================================================================
 
 static int (*orig_sysctl)(int *, u_int, void *, size_t *, void *, size_t);
 static int (*orig_sysctlbyname)(const char *, void *, size_t *, void *, size_t);
+static int (*orig_uname)(struct utsname *);
 
 static BOOL kelen_sys_active(void) {
     return Kelen_BypassActive() && Kelen_ModuleActive(@"KelenHookSysctl");
@@ -20,7 +23,8 @@ static BOOL kelen_comm_suspicious(const char *comm) {
     if (!comm) return NO;
     NSString *s = [[NSString stringWithUTF8String:comm] lowercaseString];
     for (NSString *k in @[@"frida", @"cycript", @"debugserver", @"lldb", @"gdb",
-                          @"sshd", @"dropbear", @"ellekit", @"substrate", @"sileo", @"cydia"]) {
+                          @"sshd", @"dropbear", @"ellekit", @"substrate", @"sileo",
+                          @"cydia", @"zebra", @"filza", @"newterm", @"bash"]) {
         if ([s containsString:k]) return YES;
     }
     return NO;
@@ -66,10 +70,25 @@ static int r_sysctlbyname(const char *sname, void *oldp, size_t *oldlenp, void *
     return ret;
 }
 
+// Gia lap thong tin kernel: app thuong doc uname().release de nhan dang ban rootless
+// (ten build k thuong, chu thich jailbreak). Thay bang chuoi Darwin stock, khong dau vet.
+static int r_uname(struct utsname *u) {
+    int ret = orig_uname(u);
+    if (ret != 0 || !kelen_sys_active()) return ret;
+    strncpy(u->sysname,  "Darwin", sizeof(u->sysname) - 1);
+    strncpy(u->release,   "23.6.0", sizeof(u->release) - 1);
+    strncpy(u->version,   "Darwin Kernel Version 23.6.0: Mon Jul 15 20:35:12 PDT 2024; root:xnu-10063.141.1.701.5~1/RELEASE_ARM64_T8103", sizeof(u->version) - 1);
+    u->sysname[sizeof(u->sysname) - 1]   = '\0';
+    u->release[sizeof(u->release) - 1]   = '\0';
+    u->version[sizeof(u->version) - 1]   = '\0';
+    return ret;
+}
+
 void Init_KSysctl(void) {
     struct rebinding r[] = {
-        {"sysctl",       (void *)r_sysctl,       (void **)&orig_sysctl},
-        {"sysctlbyname", (void *)r_sysctlbyname, (void **)&orig_sysctlbyname}
+        {"sysctl",        (void *)r_sysctl,        (void **)&orig_sysctl},
+        {"sysctlbyname",  (void *)r_sysctlbyname,  (void **)&orig_sysctlbyname},
+        {"uname",         (void *)r_uname,         (void **)&orig_uname}
     };
     rebind_symbols(r, sizeof(r) / sizeof(r[0]));
 }

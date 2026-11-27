@@ -4,9 +4,16 @@
 #import <fcntl.h>
 #import <unistd.h>
 #import <stdarg.h>
+#import <stdio.h>
+#import <stdlib.h>
 #import <string.h>
 #import <errno.h>
+#import <spawn.h>
+#import <sys/types.h>
 #import <sys/mount.h>
+#import <sys/socket.h>
+#import <netinet/in.h>
+#import <arpa/inet.h>
 
 // ============================================================================
 // MO-DUN HE THONG TEP: chan app quet duong dang / ten file jailbreak rootless.
@@ -26,6 +33,12 @@ static char *(*orig_realpath)(const char *restrict, char *restrict);
 static ssize_t (*orig_readlink)(const char *restrict, char *restrict, size_t);
 static DIR *(*orig_opendir)(const char *restrict);
 static int (*orig_statfs)(const char *, struct statfs *);
+static int (*orig_system)(const char *);
+static FILE *(*orig_popen)(const char *, const char *);
+static int (*orig_execve)(const char *, char *const *, char *const *);
+static int (*orig_posix_spawn)(pid_t *, const char *, const void *, const void *,
+                               char *const *, char *const *);
+static int (*orig_connect)(int, const struct sockaddr *, socklen_t);
 
 static BOOL kelen_fs_active(void) {
     return Kelen_BypassActive() && Kelen_ModuleActive(@"KelenHookFileSystem");
@@ -88,6 +101,69 @@ static DIR *r_opendir(const char *p)                        { if (kelen_fs_activ
 
 static int r_statfs(const char *p, struct statfs *buf)      { if (kelen_fs_active() && kelen_path_forbidden(p)) { KELEN_DENY(); return -1; } return orig_statfs(p, buf); }
 
+// Chan lenh shell do jailbreak: app hay goi system()/popen("ls /var/jb"...) de kiem tra.
+static BOOL kelen_cmd_forbidden(const char *cmd) {
+    if (!cmd) return NO;
+    NSString *s = [[NSString stringWithUTF8String:cmd] lowercaseString];
+    if (s.length == 0) return NO;
+    for (NSString *k in @[
+        @"/var/jb", @"/private/var/jb", @"jbroot", @"cydia", @"sileo", @"zebra",
+        @"mobilesubstrate", @"cydiasubstrate", @"substrate", @"substitute",
+        @"libhooker", @"ellekit", @"tweakinject", @"rocketbootstrap",
+        @"frida", @"frida-server", @"cycript", @"dropbear", @"sshd",
+        @"palera1n", @"dopamine", @"checkra1n", @"unc0ver", @"taurine",
+        @"chimera", @"odyssey", @"electra", @"fugu15", @"xina",
+        @"procursus", @"bootstrap", @"roothide", @"rootless",
+        @"filza", @"newterm", @"trollstore", @"installer"
+    ]) {
+        if ([s containsString:k]) return YES;
+    }
+    return NO;
+}
+
+static int r_system(const char *cmd) {
+    if (kelen_fs_active() && kelen_cmd_forbidden(cmd)) return 127; // mo phong lenh khong ton tai
+    return orig_system(cmd);
+}
+
+static FILE *r_popen(const char *cmd, const char *mode) {
+    if (kelen_fs_active() && kelen_cmd_forbidden(cmd)) return NULL;
+    return orig_popen(cmd, mode);
+}
+
+// Chan chay truc tiep tien trinh kiem tra (frida, sshd, dropbear, filza...) qua execve/posix_spawn.
+static int r_execve(const char *path, char *const argv[], char *const envp[]) {
+    if (kelen_fs_active() && kelen_cmd_forbidden(path)) { errno = ENOENT; return -1; }
+    return orig_execve(path, argv, envp);
+}
+
+static int r_posix_spawn(pid_t *pid, const char *path, const void *fileActions,
+                         const void *attr, char *const argv[], char *const envp[]) {
+    if (kelen_fs_active() && path && kelen_cmd_forbidden(path)) { errno = ENOENT; return ENOENT; }
+    return orig_posix_spawn(pid, path, fileActions, attr, argv, envp);
+}
+
+// Chan ket noi toi cong local cua daemon jailbreak (SSH 22, VNC 5900, Frida 27042...).
+static BOOL kelen_jb_local_port(const struct sockaddr *addr) {
+    if (!addr || addr->sa_family != AF_INET) return NO;
+    const struct sockaddr_in *sin = (const struct sockaddr_in *)addr;
+    uint32_t a = ntohl(sin->sin_addr.s_addr);
+    if ((a & 0xFF000000) != 0x7F000000) return NO; // chi 127.0.0.0/8
+    in_port_t port = ntohs(sin->sin_port);
+    switch (port) {
+        case 22: case 2222: case 44: case 5900:
+        case 27042: case 27043: case 31337: case 6666: case 5555:
+            return YES;
+        default:
+            return NO;
+    }
+}
+
+static int r_connect(int fd, const struct sockaddr *addr, socklen_t len) {
+    if (kelen_fs_active() && kelen_jb_local_port(addr)) { errno = ECONNREFUSED; return -1; }
+    return orig_connect(fd, addr, len);
+}
+
 void Init_KFileSystem(void) {
     struct rebinding r[] = {
         {"stat",        (void *)r_stat,        (void **)&orig_stat},
@@ -102,7 +178,12 @@ void Init_KFileSystem(void) {
         {"realpath",    (void *)r_realpath,    (void **)&orig_realpath},
         {"readlink",    (void *)r_readlink,    (void **)&orig_readlink},
         {"opendir",     (void *)r_opendir,     (void **)&orig_opendir},
-        {"statfs",      (void *)r_statfs,      (void **)&orig_statfs}
+        {"statfs",      (void *)r_statfs,      (void **)&orig_statfs},
+        {"system",      (void *)r_system,      (void **)&orig_system},
+        {"popen",       (void *)r_popen,       (void **)&orig_popen},
+        {"execve",      (void *)r_execve,      (void **)&orig_execve},
+        {"posix_spawn", (void *)r_posix_spawn, (void **)&orig_posix_spawn},
+        {"connect",     (void *)r_connect,     (void **)&orig_connect}
     };
     rebind_symbols(r, sizeof(r) / sizeof(r[0]));
 }

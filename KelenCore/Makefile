@@ -23,7 +23,7 @@ KelenBypass_FILES = \
     KelenCleaner.m \
     fishhook.c
 
-KelenBypass_FRAMEWORKS = Foundation CoreFoundation
+KelenBypass_FRAMEWORKS = Foundation CoreFoundation UIKit
 KelenBypass_CFLAGS = -w
 
 include $(THEOS_MAKE_PATH)/tweak.mk

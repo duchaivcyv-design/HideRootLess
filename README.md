@@ -1,4 +1,4 @@
-# HideRootLess Bypass 1.1.0
+# HideRootLess Bypass 1.1.1
 
 Bộ qua phát hiện jailbreak rootless theo **từng ứng dụng** (kiểu roothide), kèm dọn dữ liệu dò quét (var) an toàn. iOS 15.0 - 18.0, arm64, rootless (Dopamine / palera1n / roothide...).
 
@@ -24,12 +24,18 @@ Mở **Cài đặt → HideRootLess Bypass**. Danh sách chỉ liệt kê app ng
 - Thêm hook `statfs`; mở rộng danh sách từ khóa rootless (Dopamine, palera1n, roothide, Fugu15, Xina, TrollStore, boot-args, amfi...).
 - Mô-đun môi trường: gạt biến `DYLD_*`, `MHL_*`, substrate/ellekit khỏi `environ` và `-[NSProcessInfo environment]`.
 - Chặn `-[NSProcessInfo isDebuggerAttached]` trả về NO khi anti-debug bật.
-- Mô-đun hiện có: filesystem, dyld (ảnh/dlopen/dladdr/NSIsSymbolNameDefined), sysctl (P_TRACED, comm, bootargs), anti-debug (ptrace/raise/kill/isDebuggerAttached), NSFileManager (Obj-C), lọc chuỗi strstr/strcmp, env.
+- Mô-đun hiện có: filesystem (stat/lstat/access/fopen/open/openat/realpath/readlink/opendir/statfs; chặn `system`/`popen`/`execve`/`posix_spawn` lệnh dò jailbreak; chặn `connect` tới cổng local daemon 22/5900/27042...), dyld (ảnh/dlopen/dladdr/NSIsSymbolNameDefined), sysctl (P_TRACED, comm, bootargs, `uname` giả lập kernel stock), anti-debug (ptrace/raise/kill/isDebuggerAttached), NSFileManager + đọc file qua NSData/NSString + `canOpenURL:` scheme kho tinh khai (Obj-C), lọc chuỗi strstr/strcmp/strcasecmp/strncmp, env (scrub environ + `getenv`).
 
 **4. Vận hành:**
 - Công tắc tổng mặc định bật; app nào không bật thì không nhận hook nào.
 - 4 mức nhanh: Tiêu chuẩn / Cân bằng / Mạnh nhất / Tàng hình (đã thêm mô-đun env).
 - Song ngữ Việt/Anh theo ngôn ngữ máy; sau khi đổi cần khởi động lại app mục tiêu.
+
+**5. Tăng cường quét sâu (bản 1.1.1, mọi hook vẫn kiểm tra cổng bật/tắt từng app):**
+- `uname()` trả chuỗi kernel Darwin stock, xóa dấu jailbreak trong release/version.
+- Chặn `execve`/`posix_spawn` khi đường dẫn chứa công cụ JB (frida, sshd, dropbear, filza, sileo...); chặn `connect` tới cổng local daemon (SSH 22/2222, VNC 5900, Frida 27042/27043, Cycript 31337...).
+- Bộ lọc chuỗi thêm `strcasecmp`/`strncmp`; env thêm `getenv()`.
+- Obj-C thêm: `subpathsOfDirectoryAtPath:error:`, `+dataWithContentsOfFile:`, `+stringWithContentsOfFile:encoding:error:`, và `-[UIApplication canOpenURL:]` chặn scheme `cydia://`, `sileo://`, `zebra://`, `filza://`, `trollstore://`...
 
 ### Cơ chế và hợp đồng cấu hình
 
@@ -60,14 +66,15 @@ File `.deb` trong `packages/`; cài bằng Sileo/Zebra, rồi respring. Bản n�
 
 **KelenCore/ (tweak dylib):**
 - Mới: `KelenCleaner.m` (dọn var an toàn), `KelenEnvShield.m` (mô-đun env)
-- Sửa: `KelenGate.m` (cổng `Kelen_CleanResidueActive`, đăng ký env), `TweakMain.m` (gọi dọn khi khởi động), `KelenObjC.m` (`Init_KObjC` ngoài linkage, sửa lỗi link), `KelenAntiDebug.m` (chặn `isDebuggerAttached`), `KelenFileSystem.m` (hook `statfs` + từ khóa mở rộng), `KelenSearchBypassEngine.m` (từ khóa mở rộng), `Makefile` (+2 file nguồn), `Kelen_MasterSync.h` (API mới)
+- Sửa: `KelenGate.m` (cổng `Kelen_CleanResidueActive`, đăng ký env), `TweakMain.m` (gọi dọn khi khởi động), `KelenObjC.m` (`Init_KObjC` ngoài linkage, sửa lỗi link), `KelenAntiDebug.m` (chặn `isDebuggerAttached`), `KelenFileSystem.m` (hook `statfs` + `system`/`popen` + từ khóa mở rộng), `KelenSearchBypassEngine.m` (từ khóa mở rộng), `Makefile` (+2 file nguồn), `Kelen_MasterSync.h` (API mới)
 - Đồng bộ: `../Kelen_MasterSync.h`
+- Bản 1.1.1: `KelenSysctl.m` (+`uname` spoof), `KelenFileSystem.m` (+`execve`/`posix_spawn`/`connect`), `KelenSearchBypassEngine.m` (+`strcasecmp`/`strncmp`), `KelenEnvShield.m` (+`getenv`), `KelenObjC.m` (+`subpaths`/`dataWithContentsOfFile:`/`stringWithContentsOfFile:encoding:error:`/`canOpenURL:`), `Makefile` (+UIKit), `fishhook.h` (gỡ khai báo thừa)
 
 **HideApp/ (preference bundle):**
 - Mới: `KelenAppDetailController.m` (màn hình 3 mục cho từng app)
 - Sửa: `HideAppController.m` (lọc chỉ app App Store/IPA, dòng dẫn vào màn hình chi tiết, preset thêm env), `KelenStrings.m` (thêm khóa song ngữ), `Makefile` (+detail controller)
 
-Gốc: `control` (1.1.0). File cũ không build nằm trong `reference/`.
+Gốc: `control` (1.1.1). File cũ không build nằm trong `reference/`.
 
 ### Giới hạn
 
@@ -96,12 +103,18 @@ Open **Settings → HideRootLess Bypass**. The list contains only user apps inst
 - Added `statfs` hook; expanded rootless keyword list (Dopamine, palera1n, roothide, Fugu15, Xina, TrollStore, boot-args, amfi...).
 - Environment module: scrubs `DYLD_*`, `MHL_*`, substrate/ellekit entries from `environ` and `-[NSProcessInfo environment]`.
 - `-[NSProcessInfo isDebuggerAttached]` returns NO when anti-debug is on.
-- Modules: filesystem, dyld (image names/dlopen/dladdr/NSIsSymbolNameDefined), sysctl (P_TRACED, comm, bootargs), anti-debug (ptrace/raise/kill/isDebuggerAttached), NSFileManager (Obj-C), strstr/strcmp filter, env.
+- Modules: filesystem (stat/lstat/access/fopen/open/openat/realpath/readlink/opendir/statfs; blocks `system`/`popen`/`execve`/`posix_spawn` probing commands; blocks `connect` to local daemon ports 22/5900/27042...), dyld (image names/dlopen/dladdr/NSIsSymbolNameDefined), sysctl (P_TRACED, comm, bootargs, `uname` spoofed to stock kernel), anti-debug (ptrace/raise/kill/isDebuggerAttached), NSFileManager + NSData/NSString file reads + `canOpenURL:` package-manager schemes (Obj-C), strstr/strcmp/strcasecmp/strncmp filter, env (environ scrub + `getenv`).
 
 **4. Behavior:**
 - Master switch on by default; disabled apps receive no hooks.
 - Four presets: Standard / Balanced / Maximum / Stealth (env module included).
 - Bilingual VI/EN; restart the target app after changing settings.
+
+**5. Deep-scan hardening (1.1.1; every hook still gates on the per-app switch):**
+- `uname()` returns a stock Darwin kernel string, removing jailbreak markers from release/version.
+- Blocks `execve`/`posix_spawn` for jailbreak tool paths (frida, sshd, dropbear, filza, sileo...); blocks `connect` to local daemon ports (SSH 22/2222, VNC 5900, Frida 27042/27043, Cycript 31337...).
+- String filter adds `strcasecmp`/`strncmp`; env module adds `getenv()`.
+- Obj-C adds: `subpathsOfDirectoryAtPath:error:`, `+dataWithContentsOfFile:`, `+stringWithContentsOfFile:encoding:error:`, and `-[UIApplication canOpenURL:]` blocking `cydia://`, `sileo://`, `zebra://`, `filza://`, `trollstore://` schemes.
 
 ### Configuration contract
 
@@ -122,12 +135,13 @@ Install the `.deb` from `packages/` with Sileo/Zebra, then respring. Source only
 **KelenCore/ (tweak dylib):**
 - New: `KelenCleaner.m`, `KelenEnvShield.m`
 - Modified: `KelenGate.m`, `TweakMain.m`, `KelenObjC.m` (link fix), `KelenAntiDebug.m`, `KelenFileSystem.m`, `KelenSearchBypassEngine.m`, `Makefile`, `Kelen_MasterSync.h`, `../Kelen_MasterSync.h`
+- 1.1.1 additions: `KelenSysctl.m` (+`uname`), `KelenFileSystem.m` (+`execve`/`posix_spawn`/`connect`), `KelenSearchBypassEngine.m` (+`strcasecmp`/`strncmp`), `KelenEnvShield.m` (+`getenv`), `KelenObjC.m` (+`subpaths`/`dataWithContentsOfFile:`/`stringWithContentsOfFile:encoding:error:`/`canOpenURL:`), `Makefile` (+UIKit), `fishhook.h` (removed stale declaration)
 
 **HideApp/ (preference bundle):**
 - New: `KelenAppDetailController.m`
 - Modified: `HideAppController.m`, `KelenStrings.m`, `Makefile`
 
-Root: `control` (1.1.0). Legacy sources stay under `reference/` and are not compiled.
+Root: `control` (1.1.1). Legacy sources stay under `reference/` and are not compiled.
 
 ### Limitations
 
