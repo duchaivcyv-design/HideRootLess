@@ -4,9 +4,21 @@
 <dict>
     <key>entry</key>
     <dict>
-        <cell>PSSwitchCell</cell>
-        <defaults>com.kelen.masterbypass</defaults>
-        <label>HideRLess Settings</label>
+        <!-- Dùng PSLinkCell để tạo một mũi tên mở sang trang mới -->
+        <key>cell</key>
+        <string>PSLinkCell</string>
+        
+        <!-- Tên file bundle của bạn (HidePrefs.bundle) -->
+        <key>bundle</key>
+        <string>HidePrefs</string>
+        
+        <!-- Tên class sẽ làm gốc (Root Controller) khi mở lên -->
+        <key>detail</key>
+        <string>HideAppController</string>
+        
+        <!-- Tên hiển thị trên app Settings -->
+        <key>label</key>
+        <string>HideRLess Settings</string>
     </dict>
 </dict>
 </plist>
