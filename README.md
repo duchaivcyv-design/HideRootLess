@@ -69,10 +69,12 @@ File `.deb` trong `packages/`; cài bằng Sileo/Zebra, rồi respring. Bản n�
 - Sửa: `KelenGate.m` (cổng `Kelen_CleanResidueActive`, đăng ký env), `TweakMain.m` (gọi dọn khi khởi động), `KelenObjC.m` (`Init_KObjC` ngoài linkage, sửa lỗi link), `KelenAntiDebug.m` (chặn `isDebuggerAttached`), `KelenFileSystem.m` (hook `statfs` + `system`/`popen` + từ khóa mở rộng), `KelenSearchBypassEngine.m` (từ khóa mở rộng), `Makefile` (+2 file nguồn), `Kelen_MasterSync.h` (API mới)
 - Đồng bộ: `../Kelen_MasterSync.h`
 - Bản 1.1.1: `KelenSysctl.m` (+`uname` spoof), `KelenFileSystem.m` (+`execve`/`posix_spawn`/`connect`), `KelenSearchBypassEngine.m` (+`strcasecmp`/`strncmp`), `KelenEnvShield.m` (+`getenv`), `KelenObjC.m` (+`subpaths`/`dataWithContentsOfFile:`/`stringWithContentsOfFile:encoding:error:`/`canOpenURL:`), `Makefile` (+UIKit), `fishhook.h` (gỡ khai báo thừa)
+- Sửa lỗi biên dịch (CI Theos): `KelenDyld.m` dùng đúng typedef Darwin `Dl_info` (không khai báo `struct Dl_info`); `KelenFileSystem.m` rebind thêm symbol `statfs$INODE64` (SDK 64-bit đổi tên `statfs`)
 
 **HideApp/ (preference bundle):**
 - Mới: `KelenAppDetailController.m` (màn hình 3 mục cho từng app)
 - Sửa: `HideAppController.m` (lọc chỉ app App Store/IPA, dòng dẫn vào màn hình chi tiết, preset thêm env), `KelenStrings.m` (thêm khóa song ngữ), `Makefile` (+detail controller)
+- `entry.plist` chuyển vào `Resources/` (Theos `bundle.mk` chỉ copy tài nguyên trong thư mục `Resources/` hoặc `RESOURCE_FILES`; đặt ở gốc bundle sẽ không vào `.bundle`)
 
 Gốc: `control` (1.1.1). File cũ không build nằm trong `reference/`.
 
@@ -136,10 +138,12 @@ Install the `.deb` from `packages/` with Sileo/Zebra, then respring. Source only
 - New: `KelenCleaner.m`, `KelenEnvShield.m`
 - Modified: `KelenGate.m`, `TweakMain.m`, `KelenObjC.m` (link fix), `KelenAntiDebug.m`, `KelenFileSystem.m`, `KelenSearchBypassEngine.m`, `Makefile`, `Kelen_MasterSync.h`, `../Kelen_MasterSync.h`
 - 1.1.1 additions: `KelenSysctl.m` (+`uname`), `KelenFileSystem.m` (+`execve`/`posix_spawn`/`connect`), `KelenSearchBypassEngine.m` (+`strcasecmp`/`strncmp`), `KelenEnvShield.m` (+`getenv`), `KelenObjC.m` (+`subpaths`/`dataWithContentsOfFile:`/`stringWithContentsOfFile:encoding:error:`/`canOpenURL:`), `Makefile` (+UIKit), `fishhook.h` (removed stale declaration)
+- Build fixes (Theos CI): `KelenDyld.m` uses the Darwin typedef `Dl_info` (no `struct Dl_info`); `KelenFileSystem.m` also rebinds `statfs$INODE64` (64-bit SDK renames `statfs`)
 
 **HideApp/ (preference bundle):**
 - New: `KelenAppDetailController.m`
 - Modified: `HideAppController.m`, `KelenStrings.m`, `Makefile`
+- `entry.plist` moved under `Resources/` (Theos `bundle.mk` only copies resources from `Resources/` or `RESOURCE_FILES`; a plist at the bundle source root never reaches the `.bundle`)
 
 Root: `control` (1.1.1). Legacy sources stay under `reference/` and are not compiled.
 
