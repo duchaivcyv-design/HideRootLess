@@ -3,18 +3,20 @@
 #import <sys/sysctl.h>
 #import <sys/proc.h>
 #import <sys/types.h>
-#import <sys/utsname.h>
+#import <libproc.h>
 #import <string.h>
 #import <stdlib.h>
 
 // ============================================================================
 // MO-DUN SYSCTL: lam sach co debug (P_TRACED), bo dau vet trong bootargs,
-// va gia lap thong tin kernel qua uname().
+// va an duong dan tien trinh jailbreak qua proc_pidpath.
+// (Khong gia lap uname: kernel version gia lap lech voi thiet bi that tu than
+//  la dau vet bat thuong, nen goi thang ham goc.)
 // ============================================================================
 
 static int (*orig_sysctl)(int *, u_int, void *, size_t *, void *, size_t);
 static int (*orig_sysctlbyname)(const char *, void *, size_t *, void *, size_t);
-static int (*orig_uname)(struct utsname *);
+static int (*orig_proc_pidpath)(int, void *, uint32_t);
 
 static BOOL kelen_sys_active(void) {
     return Kelen_BypassActive() && Kelen_ModuleActive(@"KelenHookSysctl");
@@ -71,17 +73,27 @@ static int r_sysctlbyname(const char *sname, void *oldp, size_t *oldlenp, void *
     return ret;
 }
 
-// Gia lap thong tin kernel: app thuong doc uname().release de nhan dang ban rootless
-// (ten build k thuong, chu thich jailbreak). Thay bang chuoi Darwin stock, khong dau vet.
-static int r_uname(struct utsname *u) {
-    int ret = orig_uname(u);
-    if (ret != 0 || !kelen_sys_active()) return ret;
-    strncpy(u->sysname,  "Darwin", sizeof(u->sysname) - 1);
-    strncpy(u->release,   "23.6.0", sizeof(u->release) - 1);
-    strncpy(u->version,   "Darwin Kernel Version 23.6.0: Mon Jul 15 20:35:12 PDT 2024; root:xnu-10063.141.1.701.5~1/RELEASE_ARM64_T8103", sizeof(u->version) - 1);
-    u->sysname[sizeof(u->sysname) - 1]   = '\0';
-    u->release[sizeof(u->release) - 1]   = '\0';
-    u->version[sizeof(u->version) - 1]   = '\0';
+// App liet ke tien trinh (proc_listpids) roi goi proc_pidpath de lay duong dan;
+// tra ve rong cho duong dan thuoc tinh nang jailbreak.
+static BOOL kelen_proc_path_forbidden(const char *path) {
+    if (!path) return NO;
+    NSString *s = [[NSString stringWithUTF8String:path] lowercaseString];
+    for (NSString *k in @[@"/var/jb", @"/private/var/jb", @"ellekit", @"libhooker",
+                          @"tweakinject", @"rocketbootstrap", @"substitute",
+                          @"frida", @"cycript", @"dropbear", @"sshd", @"filza",
+                          @"newterm", @"sileo", @"cydia", @"zebra", @"procursus"]) {
+        if ([s containsString:k]) return YES;
+    }
+    return NO;
+}
+
+static int r_proc_pidpath(int pid, void *buffer, uint32_t buffersize) {
+    int ret = orig_proc_pidpath(pid, buffer, buffersize);
+    if (ret <= 0 || !kelen_sys_active() || !buffer) return ret;
+    if (kelen_proc_path_forbidden((const char *)buffer)) {
+        memset(buffer, 0, buffersize);
+        return 0;
+    }
     return ret;
 }
 
@@ -89,7 +101,7 @@ void Init_KSysctl(void) {
     struct rebinding r[] = {
         {"sysctl",        (void *)r_sysctl,        (void **)&orig_sysctl},
         {"sysctlbyname",  (void *)r_sysctlbyname,  (void **)&orig_sysctlbyname},
-        {"uname",         (void *)r_uname,         (void **)&orig_uname}
+        {"proc_pidpath",  (void *)r_proc_pidpath,  (void **)&orig_proc_pidpath}
     };
     rebind_symbols(r, sizeof(r) / sizeof(r[0]));
 }

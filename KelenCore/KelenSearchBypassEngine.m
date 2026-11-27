@@ -22,13 +22,14 @@ static NSArray<NSString *> *kelen_forbidden_keywords(void) {
         keys = [[NSArray alloc] initWithArray:@[
             @"/var/jb", @"/private/var/jb", @"jbroot", @"rootless", @"roothide",
             @"jailbreak", @"jailbroken", @"cydia", @"sileo", @"zebra", @"installer",
-            @"substitute", @"ellekit", @"libhooker", @"tweakinject", @"mobilesubstrate",
-            @"cydiasubstrate", @"rocketbootstrap", @"cephei", @"/usr/bin/apt", @"dpkg",
+            @"substitute", @"ellekit", @"libellekit", @"libhooker", @"tweakinject",
+            @"mobilesubstrate", @"cydiasubstrate", @"rocketbootstrap", @"cephei",
+            @"/usr/bin/apt", @"dpkg", @"basebin",
             @"sshd", @"dropbear", @"palera1n", @"dopamine", @"checkra1n", @"unc0ver",
             @"taurine", @"chimera", @"odyssey", @"electra", @"fugu15", @"xina",
-            @"frida", @"cycript", @"chomper", @"bootstrap", @"procursus",
+            @"frida", @"cycript", @"chomper", @"procursus", @"filza", @"newterm",
             @"debugserver", @"lldb", @"gdb", @"amfi_get_out", @"boot-args",
-            @"trollstore", @"safemode", @"substrate", @"tweak", @"detected"
+            @"trollstore", @"safemode", @"substrate"
         ]];
     });
     return keys;

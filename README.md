@@ -1,169 +1,137 @@
-# HideRootLess Bypass 1.1.3
+# HideRootLess Bypass 1.2.0
 
-Bộ qua phát hiện jailbreak rootless theo **từng ứng dụng** (kiểu roothide), kèm dọn dữ liệu dò quét (var) an toàn. iOS 15.0 - 18.0, arm64, rootless (Dopamine / palera1n / roothide...).
+Bo qua phat hien jailbreak rootless theo **tung ung dung** (kiểu roothide) cho iOS 15.0 - 18.0, arm64, chay tren ElleKit / TweakInject. Song ngữ Việt / English (xem phần English phía dưới).
 
 ---
 
 ## Tiếng Việt
 
-### Mới ở bản 1.1.0
+### 1. Vì sao các bản trước "bật tất cả mà ngân hàng/ZaloPay vẫn quét được" — 4 nguyên nhân đã sửa
 
-**1. Giao diện theo từng app, đúng kiểu roothide (3 mục cho mỗi app):**
-Mở **Cài đặt → HideRootLess Bypass**. Danh sách chỉ liệt kê app người dùng cài từ **App Store hoặc IPA**; tự loại app hệ thống (com.apple, /System), app ẩn và kho tinh chỉnh (Cydia/Sileo/Zebra/TrollStore...). Chạm vào một app để mở màn hình chi tiết gồm:
+1. **Filter plist rỗng khiến tweak không hề được nạp.**
+   ElleKit (và libhooker/Substrate) chỉ `dlopen` tweak khi `Filter.Bundles`, `Filter.Classes` hoặc `Filter.Executables` khớp với tiến trình. File `KelenBypass.plist` trước đây để `Filter` rỗng -> không tiến trình nào nạp dylib -> không hook nào chạy.
+   Sửa: `Filter.Classes = (UIApplication, UIResponder, NSObject)` để dylib được nạp vào mọi app UIKit; việc bật/tắt theo từng app vẫn do cổng `Kelen_BypassActive()` bên trong quyết định.
 
-- **Ẩn app** — công tắc bật/tắt bypass cho riêng app đó (không phải một nút toàn cục).
-- **Dọn dữ liệu dò quét (var)** — công tắc tự dọn khi mở app + nút "Dọn ngay trong container của app".
-- **Cài đặt** — bật/tắt riêng 7 mô-đun cho app đó (file, dyld, sysctl, anti-debug, Obj-C, chuỗi, môi trường); không chỉnh gì thì theo mức toàn cục.
+2. **Sai thư mục cài trên rootless.**
+   ElleKit rootless quét thư mục `/var/jb/usr/lib/TweakInject/`, không phải `/Library/MobileSubstrate/DynamicLibraries/`.
+   Sửa: `KelenBypass_INSTALL_PATH = /usr/lib/TweakInject` trong `KelenCore/Makefile`.
 
-**2. Dọn var an toàn, không làm hỏng jailbreak:**
-- Chỉ thao tác trong **container riêng của app**: `Library/Caches`, `tmp`, và các khóa nghi vấn trong `NSUserDefaults` (gỡ từng khóa, không xóa file plist).
-- Tuyệt đối không đụng `/var/jb`, thư mục tinh chỉnh (ElleKit, libhooker, TweakInject, RocketBootstrap...), bundle `.app`, `Documents`.
-- Chỉ xóa **file** trùng từ khóa dò jailbreak; không xóa thư mục; không xóa cả thư mục cache lớn.
+3. **App cấu hình độc lập bị sandbox, không ghi được file cấu hình chung.**
+   `KelenApp/` chạy như app thường nên `writeToFile:` vào `/var/mobile/Library/Preferences/com.kelen.deepbypass.plist` bị sandbox chặn âm thầm -> công tắc không lưu, tweak đọc plist rỗng -> coi như app chưa bật.
+   Sửa: bỏ `KelenApp` khỏi `SUBPROJECTS` (nguồn vẫn giữ thư mục để tham khảo). Cấu hình thực hiện trong **Cài đặt → HideRootLess Bypass** (preference bundle chạy trong Preferences, ghi được plist chung).
 
-**3. Ẩn mạnh hơn cho quét sâu (game, app ngân hàng, anti-cheat):**
-- Thêm hook `statfs`; mở rộng danh sách từ khóa rootless (Dopamine, palera1n, roothide, Fugu15, Xina, TrollStore, boot-args, amfi...).
-- Mô-đun môi trường: gạt biến `DYLD_*`, `MHL_*`, substrate/ellekit khỏi `environ` và `-[NSProcessInfo environment]`.
-- Chặn `-[NSProcessInfo isDebuggerAttached]` trả về NO khi anti-debug bật.
-- Mô-đun hiện có: filesystem (stat/lstat/access/fopen/open/openat/realpath/readlink/opendir/statfs; chặn `system`/`popen`/`execve`/`posix_spawn` lệnh dò jailbreak; chặn `connect` tới cổng local daemon 22/5900/27042...), dyld (ảnh/dlopen/dladdr/NSIsSymbolNameDefined), sysctl (P_TRACED, comm, bootargs, `uname` giả lập kernel stock), anti-debug (ptrace/raise/kill/isDebuggerAttached), NSFileManager + đọc file qua NSData/NSString + `canOpenURL:` scheme kho tinh khai (Obj-C), lọc chuỗi strstr/strcmp/strcasecmp/strncmp, env (scrub environ + `getenv`).
+4. **Thiếu hook cho kiểu quét sâu và một hook gây fingerprint lệch.**
+   - Bổ sung: `readdir` (lọc tên entry khi app liệt kê thư mục `/var`...), `execvp`, alias `stat$INODE64/lstat$INODE64`, `dlsym` (chặn symbol hook framework), `proc_pidpath` (ẩn đường tiến trình jailbreak), `-[NSURL checkResourceIsReachableAndReturnError:]`, `contentsOfDirectoryAtURL:...` / `enumeratorAtURL:...`, và chặn `objc_getClass/objc_lookUpClass` của tên class hook (MSHook..., ElleKit, Substitute, Cycript, Frida...).
+   - Gỡ giả lập `uname()`: trả kernel lệch đời (iOS 18 mà báo Darwin 23.6.0) tự thân là dấu vật lạ; nay gọi thẳng hốc gốc.
+   - Tinh gọn bộ lọc chuỗi: bỏ các từ generic (`tweak`, `detected`, `hook`, `bootstrap`) dễ chặn nhầm chuỗi bình thường của app.
 
-**4. Vận hành:**
-- Công tắc tổng mặc định bật; app nào không bật thì không nhận hook nào.
-- 4 mức nhanh: Tiêu chuẩn / Cân bằng / Mạnh nhất / Tàng hình (đã thêm mô-đun env).
-- Song ngữ Việt/Anh theo ngôn ngữ máy; sau khi đổi cần khởi động lại app mục tiêu.
+### 2. Cách dùng
 
-**5. Tăng cường quét sâu (bản 1.1.1, mọi hook vẫn kiểm tra cổng bật/tắt từng app):**
-- `uname()` trả chuỗi kernel Darwin stock, xóa dấu jailbreak trong release/version.
-- Chặn `execve`/`posix_spawn` khi đường dẫn chứa công cụ JB (frida, sshd, dropbear, filza, sileo...); chặn `connect` tới cổng local daemon (SSH 22/2222, VNC 5900, Frida 27042/27043, Cycript 31337...).
-- Bộ lọc chuỗi thêm `strcasecmp`/`strncmp`; env thêm `getenv()`.
-- Obj-C thêm: `subpathsOfDirectoryAtPath:error:`, `+dataWithContentsOfFile:`, `+stringWithContentsOfFile:encoding:error:`, và `-[UIApplication canOpenURL:]` chặn scheme `cydia://`, `sileo://`, `zebra://`, `filza://`, `trollstore://`...
+1. Cài gói `.deb` bằng Sileo/Zebra (thiết bị đã cài **ElleKit** và **PreferenceLoader**), rồi respring.
+2. Mở **Cài đặt → HideRootLess Bypass**.
+3. Bật công tắc tổng (mặc định bật), chọn mức nhanh (Tiêu chuẩn / Cân bằng / Mạnh nhất / Tàng hình) nếu muốn.
+4. Chạm vào từng app cần ẩn (ZaloPay, app ngân hàng, game...), bật **"Bật ẩn jailbreak cho app"**. Tùy chọn bật/tắt từng mô-đun riêng cho app đó; không chỉnh gì thì theo mức toàn cục.
+5. **Đóng hẳn app mục tiêu** (vuốt khỏi App Switcher) rồi mở lại; tweak chỉ gắn hook khi tiến trình khởi động.
 
-### Sửa lỗi biên dịch trên CI Theos (bản 1.1.2)
+### 3. Kiến trúc và hợp đồng cấu hình
 
-- `HideApp/HideAppController.m`: bổ sung `@interface HideAppController : PSListController` kèm khai báo `+ (NSArray *)presets`. Trước đây thiếu interface nên `_prefs`, `_userApps`, `_specifiers` không được synthesize và `[[self class] presets]` báo "no visible @interface"; khai báo thêm property `specifiers`.
-- `HideApp/KelenAppDetailController.h` (mới): tách khai báo class ra header để controller cha tham chiếu `[KelenAppDetailController class]` (trước đây chỉ `@class` forward nên báo "receiver for class message is a forward declaration"); `KelenAppDetailController.m` chuyển sang class extension và thêm property `specifiers` cho màn hình chi tiết.
-- `HideApp/Resources/entry.plist`: dùng `PSLinkCell` + `isController` + `viewController = HideAppController` để mục Cài đặt mở đúng màn hình danh sách app.
-- `KelenCore/KelenSysctl.m`: bổ sung `#import <sys/types.h>` cho kiểu `u_int`/`pid_t`.
-- Bản 1.1.3: `HideApp/HideAppController.m` và `HideApp/KelenAppDetailController.m` bỏ khai báo lại `static const int PSGroupCell/PSSwitchCell/PSLinkCell/PSButtonCell`; các hằng này do `<Preferences/PSSpecifier.h>` (enum `PSCellType`) định nghĩa, khai báo trùng gây lỗi "redeclared as different kind of symbol" sau khi các lỗi 1.1.2 được dọn.
-
-### Cơ chế và hợp đồng cấu hình
-
-- Tệp cấu hình: `/var/mobile/Library/Preferences/com.kelen.deepbypass.plist`
-- Thông báo làm mới: Darwin `com.kelen.deepbypass/ReloadPrefs`
-- Mỗi app là một dict trong plist:
+- File plist: `/var/mobile/Library/Preferences/com.kelen.deepbypass.plist`
+- Darwin notification làm mới: `com.kelen.deepbypass/ReloadPrefs`
+- Mỗi app là một dict:
 
 ```
 <bundleID> = {
   "Enable": @(BOOL),
   "CleanResidue": @(BOOL),
-  "KelenHookFileSystem": @(BOOL)   // ghi đè toàn cục nếu có
+  "KelenHookFileSystem": @(BOOL)   // tùy chọn, ghi đè toàn cục
   ...
 }
 ```
 
-- Tweak dylib nạp vào tiến trình; mọi hook kiểm tra `Kelen_BypassActive()` trước khi can thiệp; app tắt gọi thẳng hàm gốc.
+- Mọi hook đều kiểm tra `Kelen_BypassActive()` (tổng + per-app) trước khi can thiệp; app chưa bật gọi thẳng hàm gốc, không tác động.
+- Khóa mô-đun toàn cục: `KelenHookFileSystem`, `KelenHookDyld`, `KelenHookSysctl`, `KelenHookAntiDebug`, `KelenHookObjC`, `KelenHookStrings`, `KelenHookEnv` (thiếu khóa = mặc định bật).
 
-### Build (Theos)
+### 4. Phạm vi hook hiện có (KelenCore)
+
+- **Filesystem**: `stat/lstat/stat64/lstat64/stat$INODE64/lstat$INODE64`, `access/faccessat`, `fopen`, `open/openat`, `realpath`, `readlink`, `opendir/readdir/closedir`, `statfs`, `system/popen`, `execve/execvp/posix_spawn`, `connect` (cổng local daemon 22/2222/5900/27042/27043/31337/6666/5555).
+- **Dyld**: `_dyld_get_image_name`, `_dyld_image_count`, `NSIsSymbolNameDefined`, `dlopen`, `dlsym`, `dladdr`.
+- **Sysctl**: `sysctl` (xóa cờ `P_TRACED`, làm sạch tên tiến trình khả nghi), `sysctlbyname` (lọc `kern.bootargs`), `proc_pidpath`.
+- **Anti-debug**: `ptrace(PT_DENY_ATTACH)` tự bám, `raise/kill` chặn `SIGTRAP`, `-[NSProcessInfo isDebuggerAttached]` trả NO.
+- **Obj-C**: `NSFileManager` (exists/attributes/contents/enumerator/subpaths, cả biến thể URL), `NSData/NSString` đọc file, `-[UIApplication canOpenURL:]` chặn scheme kho tinh khai, `NSURL checkResourceIsReachable...`, `objc_getClass/objc_lookUpClass` chặn class hook framework.
+- **Strings**: `strstr/strcmp/strcasecmp/strncmp` lọc từ khóa rootless (dopamine, palera1n, /var/jb, ellekit, libhooker, TweakInject, rocketbootstrap, frida, cycript, sileo, cydia...).
+- **Env**: gạt biến `DYLD_*`, `MHL_*`, substrate/ellekit/... trong `environ`, `getenv()`, `-[NSProcessInfo environment]`.
+- **Cleaner**: chỉ dọn file cache/tmp trùng từ khóa và xóa từng khóa nghi vấn trong `NSUserDefaults` ngay trong container app; không đụng `/var/jb`, tinh chỉnh, bundle `.app` hay Documents.
+
+### 5. Build (Theos, macOS)
 
 ```
 make package THEOS_PACKAGE_SCHEME=rootless
 ```
 
-File `.deb` trong `packages/`; cài bằng Sileo/Zebra, rồi respring. Bản nộp là mã nguồn, không kèm `.deb`; cần macOS + Theos để build (workflow GitHub Actions `.github/workflows/build.yml` tự build trên runner macOS).
+Gói `.deb` nằm trong `packages/`. GitHub Actions `.github/workflows/build.yml` tự build trên runner macOS (có vá `Preferences.tbd` cho SDK). Bản nộp là mã nguồn; thiết bị cần ElleKit + PreferenceLoader.
 
-### File thay đổi / thêm mới so với 1.0.0
+### 6. File thay đổi / thêm so với bản 1.1.4
 
-**KelenCore/ (tweak dylib):**
-- Mới: `KelenCleaner.m` (dọn var an toàn), `KelenEnvShield.m` (mô-đun env)
-- Sửa: `KelenGate.m` (cổng `Kelen_CleanResidueActive`, đăng ký env), `TweakMain.m` (gọi dọn khi khởi động), `KelenObjC.m` (`Init_KObjC` ngoài linkage, sửa lỗi link), `KelenAntiDebug.m` (chặn `isDebuggerAttached`), `KelenFileSystem.m` (hook `statfs` + `system`/`popen` + từ khóa mở rộng), `KelenSearchBypassEngine.m` (từ khóa mở rộng), `Makefile` (+2 file nguồn), `Kelen_MasterSync.h` (API mới)
-- Đồng bộ: `../Kelen_MasterSync.h`
-- Bản 1.1.1: `KelenSysctl.m` (+`uname` spoof), `KelenFileSystem.m` (+`execve`/`posix_spawn`/`connect`), `KelenSearchBypassEngine.m` (+`strcasecmp`/`strncmp`), `KelenEnvShield.m` (+`getenv`), `KelenObjC.m` (+`subpaths`/`dataWithContentsOfFile:`/`stringWithContentsOfFile:encoding:error:`/`canOpenURL:`), `Makefile` (+UIKit), `fishhook.h` (gỡ khai báo thừa)
-- Sửa lỗi biên dịch (CI Theos): `KelenDyld.m` dùng đúng typedef Darwin `Dl_info` (không khai báo `struct Dl_info`); `KelenFileSystem.m` rebind thêm symbol `statfs$INODE64` (SDK 64-bit đổi tên `statfs`)
+- `KelenCore/KelenBypass.plist` — thêm `Filter.Classes` (sửa lỗi không nạp tweak).
+- `KelenCore/Makefile` — `KelenBypass_INSTALL_PATH = /usr/lib/TweakInject`.
+- `Makefile` gốc — bỏ `SUBPROJECTS += KelenApp`.
+- `control` — phiên bản 1.2.0, bỏ mô tả app độc lập, phụ thuộc `ellekit, preferenceloader`.
+- `KelenCore/KelenFileSystem.m` — `readdir/closedir/execvp`, alias `stat$INODE64/lstat$INODE64`, mở rộng từ khóa và danh sách tên entry liệt kê thư mục.
+- `KelenCore/KelenDyld.m` — thêm hook `dlsym`.
+- `KelenCore/KelenSysctl.m` — gỡ giả lập `uname()`, thêm `proc_pidpath`.
+- `KelenCore/KelenObjC.m` — `NSURL checkResourceIsReachable...`, hai hook NSFileManager biến thể URL, chặn `objc_getClass/objc_lookUpClass`.
+- `KelenCore/KelenSearchBypassEngine.m` — tinh gọn từ khóa tránh false-positive.
+- `KelenApp/` — không build (giữ nguồn tham khảo); cấu hình dùng bundle `HideApp/`.
 
-**HideApp/ (preference bundle):**
-- Mới: `KelenAppDetailController.m` (màn hình 3 mục cho từng app)
-- Sửa: `HideAppController.m` (lọc chỉ app App Store/IPA, dòng dẫn vào màn hình chi tiết, preset thêm env), `KelenStrings.m` (thêm khóa song ngữ), `Makefile` (+detail controller)
-- `entry.plist` chuyển vào `Resources/` (Theos `bundle.mk` chỉ copy tài nguyên trong thư mục `Resources/` hoặc `RESOURCE_FILES`; đặt ở gốc bundle sẽ không vào `.bundle`)
+### 7. Giới hạn
 
-Gốc: `control` (1.1.1). File cũ không build nằm trong `reference/`.
-
-### Giới hạn
-
-- Chẩn đoán phía client; không vượt được remote attestation / Play Integrity / TDS server-side; app dùng các cơ chế này có thể vẫn phát hiện.
-- Không ký lại app, không tăng hạn mức tài khoản, không vô hiệu hóa kiểm tra phần cứng.
+- Chỉ ẩn dấu vết phía client; không vượt được remote attestation, Play Integrity, TDS/check phía server của ngân hàng; app nào kiểm tra phần cứng/quyền riêng tư sâu có thể vẫn cảnh báo.
+- Không ký lại IPA, không nâng hạn mức tài khoản, không can thiệp thanh toán.
+- Thiết bị phải đã rootless jailbreak (Dopamine/palera1n/roothide...) và cài ElleKit.
 
 ---
 
 ## English
 
-### New in 1.1.0
+### 1. Why previous builds did not hide anything (root causes fixed)
 
-**1. Per-app UI, roothide-style (three sections per app):**
-Open **Settings → HideRootLess Bypass**. The list contains only user apps installed from the **App Store or IPA**; system apps (com.apple, /System), hidden apps and package managers (Cydia/Sileo/Zebra/TrollStore...) are filtered out. Tap an app to open its detail screen with:
+1. **Empty Filter plist = tweak never loaded.** ElleKit/libhooker/Substrate `dlopen` a tweak only when `Filter.Bundles`, `Filter.Classes` or `Filter.Executables` matches the process. The empty `Filter` meant no process loaded the dylib. Fixed with `Filter.Classes = (UIApplication, UIResponder, NSObject)`; per-app enable/disable still enforced inside via `Kelen_BypassActive()`.
+2. **Wrong install directory on rootless.** ElleKit scans `/var/jb/usr/lib/TweakInject/`. Fixed `KelenBypass_INSTALL_PATH = /usr/lib/TweakInject`.
+3. **The standalone configurator app is sandboxed** and cannot write the shared plist, so switches never persisted. Removed from the build (`KelenApp/` kept as reference); configure from **Settings → HideRootLess Bypass** (PreferenceLoader bundle).
+4. **Missing deep-scan hooks + one inconsistent spoof.** Added `readdir`, `execvp`, `stat$INODE64/lstat$INODE64`, `dlsym`, `proc_pidpath`, `NSURL checkResourceIsReachableAndReturnError:`, URL-based `NSFileManager` enumeration, and `objc_getClass/objc_lookUpClass` blocking. Removed the `uname()` spoof (kernel version mismatch itself looks suspicious); trimmed the string filter to avoid false positives.
 
-- **Hide app** — on/off bypass switch for that specific app (no global-only toggle).
-- **Clean detection residue (var)** — auto-clean-on-launch switch plus a "Clean now inside this app's container" button.
-- **Settings** — per-app toggles for the seven modules (filesystem, dyld, sysctl, anti-debug, Obj-C, strings, env); untouched switches follow the global level.
+### 2. Usage
 
-**2. Safe residue cleanup that cannot break the jailbreak:**
-- Operates only inside the app's own container: `Library/Caches`, `tmp`, and flagged `NSUserDefaults` keys (keys removed individually; the plist file is never deleted).
-- Never touches `/var/jb`, tweak directories (ElleKit, libhooker, TweakInject, RocketBootstrap...), the `.app` bundle, or `Documents`.
-- Removes only files matching detection keywords; directories are never deleted.
+1. Install the `.deb` in Sileo/Zebra (requires **ElleKit** and **PreferenceLoader**), then respring.
+2. Open **Settings → HideRootLess Bypass**.
+3. Keep the master switch on (default on); pick a preset if desired.
+4. Tap each target app (ZaloPay, banking apps, games...) and enable **"Enable jailbreak hiding for this app"**; optional per-app module overrides.
+5. **Force-quit the target app** and relaunch; hooks attach at process launch only.
 
-**3. Stronger against deep scans (games, banking apps, anti-cheat):**
-- Added `statfs` hook; expanded rootless keyword list (Dopamine, palera1n, roothide, Fugu15, Xina, TrollStore, boot-args, amfi...).
-- Environment module: scrubs `DYLD_*`, `MHL_*`, substrate/ellekit entries from `environ` and `-[NSProcessInfo environment]`.
-- `-[NSProcessInfo isDebuggerAttached]` returns NO when anti-debug is on.
-- Modules: filesystem (stat/lstat/access/fopen/open/openat/realpath/readlink/opendir/statfs; blocks `system`/`popen`/`execve`/`posix_spawn` probing commands; blocks `connect` to local daemon ports 22/5900/27042...), dyld (image names/dlopen/dladdr/NSIsSymbolNameDefined), sysctl (P_TRACED, comm, bootargs, `uname` spoofed to stock kernel), anti-debug (ptrace/raise/kill/isDebuggerAttached), NSFileManager + NSData/NSString file reads + `canOpenURL:` package-manager schemes (Obj-C), strstr/strcmp/strcasecmp/strncmp filter, env (environ scrub + `getenv`).
+### 3. Configuration contract
 
-**4. Behavior:**
-- Master switch on by default; disabled apps receive no hooks.
-- Four presets: Standard / Balanced / Maximum / Stealth (env module included).
-- Bilingual VI/EN; restart the target app after changing settings.
-
-**5. Deep-scan hardening (1.1.1; every hook still gates on the per-app switch):**
-- `uname()` returns a stock Darwin kernel string, removing jailbreak markers from release/version.
-- Blocks `execve`/`posix_spawn` for jailbreak tool paths (frida, sshd, dropbear, filza, sileo...); blocks `connect` to local daemon ports (SSH 22/2222, VNC 5900, Frida 27042/27043, Cycript 31337...).
-- String filter adds `strcasecmp`/`strncmp`; env module adds `getenv()`.
-- Obj-C adds: `subpathsOfDirectoryAtPath:error:`, `+dataWithContentsOfFile:`, `+stringWithContentsOfFile:encoding:error:`, and `-[UIApplication canOpenURL:]` blocking `cydia://`, `sileo://`, `zebra://`, `filza://`, `trollstore://` schemes.
-
-### Theos CI build fixes (1.1.2)
-
-- `HideApp/HideAppController.m`: added `@interface HideAppController : PSListController` and the `+presets` declaration. Without an interface the `_prefs`, `_userApps` and `_specifiers` ivars were never synthesized and `[[self class] presets]` failed with "no visible @interface"; the `specifiers` property is now declared.
-- `HideApp/KelenAppDetailController.h` (new): the class moved to a header so the parent controller can reference `[KelenAppDetailController class]` (a bare `@class` forward declaration produced "receiver for class message is a forward declaration"); the .m now uses a class extension and declares `specifiers` for the detail screen.
-- `HideApp/Resources/entry.plist`: `PSLinkCell` with `isController` and `viewController = HideAppController` so the Settings entry opens the app list.
-- `KelenCore/KelenSysctl.m`: added `<sys/types.h>` for the `u_int`/`pid_t` types.
-- 1.1.3: `HideApp/HideAppController.m` and `HideApp/KelenAppDetailController.m` removed the local `static const int PSGroupCell/PSSwitchCell/PSLinkCell/PSButtonCell` copies; these constants are defined by `<Preferences/PSSpecifier.h>` (enum `PSCellType`), and redeclaring them produced "redeclared as different kind of symbol" errors once the earlier 1.1.2 errors were cleared.
-
-### Configuration contract
-
-- Prefs file: `/var/mobile/Library/Preferences/com.kelen.deepbypass.plist`
-- Darwin refresh notification: `com.kelen.deepbypass/ReloadPrefs`
+- Plist: `/var/mobile/Library/Preferences/com.kelen.deepbypass.plist`
+- Darwin notification: `com.kelen.deepbypass/ReloadPrefs`
 - Per-app entry: `{ "Enable": Bool, "CleanResidue": Bool, "<ModuleKey>": Bool (optional override) }`.
+- Every hook checks `Kelen_BypassActive()` before acting; disabled apps call the original function untouched.
 
-### Build (Theos)
+### 4. Build (Theos, macOS)
 
 ```
 make package THEOS_PACKAGE_SCHEME=rootless
 ```
 
-Install the `.deb` from `packages/` with Sileo/Zebra, then respring. Source only; build on macOS with Theos (the GitHub Action builds on a macOS runner).
+Output `.deb` in `packages/`; `.github/workflows/build.yml` builds on a macOS runner. Source-only release; device needs ElleKit + PreferenceLoader.
 
-### Changed / added files since 1.0.0
+### 5. Changed files since 1.1.4
 
-**KelenCore/ (tweak dylib):**
-- New: `KelenCleaner.m`, `KelenEnvShield.m`
-- Modified: `KelenGate.m`, `TweakMain.m`, `KelenObjC.m` (link fix), `KelenAntiDebug.m`, `KelenFileSystem.m`, `KelenSearchBypassEngine.m`, `Makefile`, `Kelen_MasterSync.h`, `../Kelen_MasterSync.h`
-- 1.1.1 additions: `KelenSysctl.m` (+`uname`), `KelenFileSystem.m` (+`execve`/`posix_spawn`/`connect`), `KelenSearchBypassEngine.m` (+`strcasecmp`/`strncmp`), `KelenEnvShield.m` (+`getenv`), `KelenObjC.m` (+`subpaths`/`dataWithContentsOfFile:`/`stringWithContentsOfFile:encoding:error:`/`canOpenURL:`), `Makefile` (+UIKit), `fishhook.h` (removed stale declaration)
-- Build fixes (Theos CI): `KelenDyld.m` uses the Darwin typedef `Dl_info` (no `struct Dl_info`); `KelenFileSystem.m` also rebinds `statfs$INODE64` (64-bit SDK renames `statfs`)
+- `KelenCore/KelenBypass.plist` — `Filter.Classes` added.
+- `KelenCore/Makefile` — TweakInject install path.
+- Root `Makefile` — dropped `KelenApp` subproject.
+- `control` — 1.2.0, depends `ellekit, preferenceloader`.
+- `KelenCore/KelenFileSystem.m`, `KelenDyld.m`, `KelenSysctl.m`, `KelenObjC.m`, `KelenSearchBypassEngine.m` — hooks and keywords as listed above.
+- `KelenApp/` — not built (reference source only); UI lives in `HideApp/`.
 
-**HideApp/ (preference bundle):**
-- New: `KelenAppDetailController.m`
-- Modified: `HideAppController.m`, `KelenStrings.m`, `Makefile`
-- `entry.plist` moved under `Resources/` (Theos `bundle.mk` only copies resources from `Resources/` or `RESOURCE_FILES`; a plist at the bundle source root never reaches the `.bundle`)
+### 6. Limitations
 
-Root: `control` (1.1.1). Legacy sources stay under `reference/` and are not compiled.
-
-### Limitations
-
-- Client-side hiding only; cannot bypass remote attestation, Play Integrity or server-side risk checks.
-- Does not resign apps, raise quotas, or disable hardware checks.
+Client-side hiding only; cannot defeat server-side attestation/TDS/Play Integrity or hardware-based checks. Does not resign IPAs, raise account limits, or touch payments. Requires a rootless jailbreak with ElleKit.

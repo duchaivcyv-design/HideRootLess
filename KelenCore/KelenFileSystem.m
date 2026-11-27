@@ -32,12 +32,20 @@ static int  (*orig_openat)(int, const char *, int, ...);
 static char *(*orig_realpath)(const char *restrict, char *restrict);
 static ssize_t (*orig_readlink)(const char *restrict, char *restrict, size_t);
 static DIR *(*orig_opendir)(const char *restrict);
+static struct dirent *(*orig_readdir)(DIR *);
+static int (*orig_closedir)(DIR *);
 static int (*orig_statfs)(const char *, struct statfs *);
 static int (*orig_system)(const char *);
 static FILE *(*orig_popen)(const char *, const char *);
 static int (*orig_execve)(const char *, char *const *, char *const *);
+static int (*orig_execvp)(const char *, char *const *);
 static int (*orig_posix_spawn)(pid_t *, const char *, const void *, const void *,
                                char *const *, char *const *);
+
+// Map DIR* -> duong dan cha, de loc ten entry khi doc thu muc (readdir).
+static CFMutableDictionaryRef gKelenOpenDirs = NULL;
+static const CFDictionaryKeyCallBacks kKelenDirKeyCallbacks = {0, NULL, NULL, NULL, NULL, NULL};
+static const CFDictionaryValueCallBacks kKelenDirValueCallbacks = kCFTypeDictionaryValueCallBacks;
 static int (*orig_connect)(int, const struct sockaddr *, socklen_t);
 
 static BOOL kelen_fs_active(void) {
@@ -55,16 +63,18 @@ static BOOL kelen_path_forbidden(const char *path) {
             @"/var/jb", @"/private/var/jb", @"jbroot", @"/.procursus", @"procursus",
             @"/basebin", @"/var/lib/dpkg", @"/etc/apt", @"/usr/bin/apt",
             @"/usr/bin/dpkg", @"/var/apt", @"/var/jb/applications", @"/var/jb/usr",
+            @"/var/jb/library", @"/var/jb/basebin", @"/var/jb/usr/bin",
+            @"/var/jb/frameworks", @"tweakinject", @"libellekit", @"ellekit.dylib",
             @"cydia.app", @"sileo.app", @"zebra.app", @"installer.app", @"trollstore",
             @"/applications/cydia", @"/applications/sileo", @"/applications/zebra",
             @"mobilesubstrate", @"cydiasubstrate", @"/usr/lib/substrate", @"libsubstrate",
-            @"substitute", @"libhooker", @"ellekit", @"tweakinject", @"rocketbootstrap",
+            @"substitute", @"libhooker", @"ellekit", @"rocketbootstrap",
             @"cephei", @"/library/sileo", @"/library/zebra", @"/library/cydia",
             @"palera1n", @"dopamine", @"checkra1n", @"unc0ver", @"taurine",
             @"chimera", @"electra", @"odyssey", @"fugu15", @"xina", @"rootless",
             @"roothide", @"boot-args", @"amfi_get_out", @"/var/stash",
             @"/private/var/stash", @"com.saurik", @"frida", @"cycript", @"dropbear",
-            @"sshd", @"/usr/bin/bash", @"newt", @"bootstrap", @"jb/"
+            @"sshd", @"/usr/bin/bash", @"filza", @"newterm", @"bootstrap", @"jb/"
         ]];
     });
     for (NSString *k in keys) {
@@ -97,7 +107,58 @@ static int r_openat(int fd, const char *p, int flags, ...) {
 }
 static char *r_realpath(const char *p, char *resolved)      { if (kelen_fs_active() && kelen_path_forbidden(p)) { KELEN_DENY(); return NULL; } return orig_realpath(p, resolved); }
 static ssize_t r_readlink(const char *p, char *b, size_t n)  { if (kelen_fs_active() && kelen_path_forbidden(p)) { KELEN_DENY(); return -1; } return orig_readlink(p, b, n); }
-static DIR *r_opendir(const char *p)                        { if (kelen_fs_active() && kelen_path_forbidden(p)) { KELEN_DENY(); return NULL; } return orig_opendir(p); }
+static DIR *r_opendir(const char *p) {
+    if (kelen_fs_active() && kelen_path_forbidden(p)) { KELEN_DENY(); return NULL; }
+    DIR *d = orig_opendir(p);
+    if (d && p) {
+        if (!gKelenOpenDirs) {
+            gKelenOpenDirs = CFDictionaryCreateMutable(kCFAllocatorDefault, 0,
+                                                       &kKelenDirKeyCallbacks,
+                                                       &kKelenDirValueCallbacks);
+        }
+        CFDictionarySetValue(gKelenOpenDirs, d,
+                              (CFStringRef)[[NSString stringWithUTF8String:p] lowercaseString]);
+    }
+    return d;
+}
+
+// Ten file/thu muc di truong dung khi liet ke (readdir), ke ca khi app quet ca thu muc cha.
+static BOOL kelen_dir_entry_forbidden(NSString *parent, NSString *name) {
+    if (name.length == 0) return NO;
+    if (parent.length > 0 && kelen_path_forbidden(parent.UTF8String)) return YES;
+    static NSSet *baseNames;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        baseNames = [NSSet setWithArray:@[
+            @"jb", @"cydia", @"cydia.app", @"sileo", @"sileo.app", @"zebra", @"zebra.app",
+            @"installer", @"installer.app", @"trollstore", @"filza", @"newterm",
+            @"ellekit", @"libellekit", @"libhooker", @"tweakinject", @"rocketbootstrap",
+            @"substitute", @"mobilesubstrate", @"cycript", @"frida", @"frida-server",
+            @"dropbear", @"sshd", @"palera1n", @"dopamine", @"checkra1n", @"unc0ver",
+            @"taurine", @"procursus", @"bootstrap", @"dpkg", @"apt", @"basebin",
+            @"boot-args", @"amfi_get_out", @"safemode", @"cyder", @"cydia impactor"
+        ]];
+    });
+    return [baseNames containsObject:name];
+}
+
+static struct dirent *r_readdir(DIR *d) {
+    while (1) {
+        struct dirent *e = orig_readdir(d);
+        if (!e) return NULL;
+        if (!kelen_fs_active()) return e;
+        NSString *parent = nil;
+        if (gKelenOpenDirs) parent = (NSString *)CFDictionaryGetValue(gKelenOpenDirs, d);
+        NSString *name = [NSString stringWithUTF8String:e->d_name] ?: @"";
+        if (kelen_dir_entry_forbidden(parent, name.lowercaseString)) continue;
+        return e;
+    }
+}
+
+static int r_closedir(DIR *d) {
+    if (gKelenOpenDirs && d) CFDictionaryRemoveValue(gKelenOpenDirs, d);
+    return orig_closedir(d);
+}
 
 static int r_statfs(const char *p, struct statfs *buf)      { if (kelen_fs_active() && kelen_path_forbidden(p)) { KELEN_DENY(); return -1; } return orig_statfs(p, buf); }
 
@@ -143,6 +204,11 @@ static int r_posix_spawn(pid_t *pid, const char *path, const void *fileActions,
     return orig_posix_spawn(pid, path, fileActions, attr, argv, envp);
 }
 
+static int r_execvp(const char *path, char *const argv[]) {
+    if (kelen_fs_active() && path && kelen_cmd_forbidden(path)) { errno = ENOENT; return -1; }
+    return orig_execvp(path, argv);
+}
+
 // Chan ket noi toi cong local cua daemon jailbreak (SSH 22, VNC 5900, Frida 27042...).
 static BOOL kelen_jb_local_port(const struct sockaddr *addr) {
     if (!addr || addr->sa_family != AF_INET) return NO;
@@ -170,6 +236,8 @@ void Init_KFileSystem(void) {
         {"lstat",       (void *)r_lstat,       (void **)&orig_lstat},
         {"stat64",      (void *)r_stat64,      (void **)&orig_stat64},
         {"lstat64",     (void *)r_lstat64,     (void **)&orig_lstat64},
+        {"stat$INODE64",  (void *)r_stat,      (void **)&orig_stat},
+        {"lstat$INODE64", (void *)r_lstat,     (void **)&orig_lstat},
         {"access",      (void *)r_access,      (void **)&orig_access},
         {"faccessat",   (void *)r_faccessat,   (void **)&orig_faccessat},
         {"fopen",       (void *)r_fopen,       (void **)&orig_fopen},
@@ -178,11 +246,14 @@ void Init_KFileSystem(void) {
         {"realpath",    (void *)r_realpath,    (void **)&orig_realpath},
         {"readlink",    (void *)r_readlink,    (void **)&orig_readlink},
         {"opendir",     (void *)r_opendir,     (void **)&orig_opendir},
+        {"readdir",     (void *)r_readdir,     (void **)&orig_readdir},
+        {"closedir",    (void *)r_closedir,    (void **)&orig_closedir},
         {"statfs",          (void *)r_statfs,      (void **)&orig_statfs},
         {"statfs$INODE64",  (void *)r_statfs,      (void **)&orig_statfs},
         {"system",      (void *)r_system,      (void **)&orig_system},
         {"popen",       (void *)r_popen,       (void **)&orig_popen},
         {"execve",      (void *)r_execve,      (void **)&orig_execve},
+        {"execvp",      (void *)r_execvp,      (void **)&orig_execvp},
         {"posix_spawn", (void *)r_posix_spawn, (void **)&orig_posix_spawn},
         {"connect",     (void *)r_connect,     (void **)&orig_connect}
     };

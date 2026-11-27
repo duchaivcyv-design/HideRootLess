@@ -1,5 +1,9 @@
-# Aggregate: tweak dylib (KelenCore) + preference bundle (HideApp).
-# HideRL/ la app dashboard tham khao, KHONG build ban nay (khong inject duoc vao app khac).
+# Aggregate:
+#   KelenCore  - tweak dylib chen hook vao tien trinh ung dung dich
+#   HideApp    - preference bundle (muc trong Cai dat, kieu roothide)
+# KelenApp/ la ung dung doc lap: bi sandbox nen khong ghi duoc file plist chung,
+#             KHONG dua vao ban build nay (chi giu lai tham khao).
+# reference/ la ma nguon cu/tham khao, KHONG build.
 
 TARGET := iphone:clang:latest:15.0
 ARCHS := arm64

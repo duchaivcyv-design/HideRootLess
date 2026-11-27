@@ -12,6 +12,7 @@ static const char *(*orig_dyld_image_name)(uint32_t);
 static uint32_t   (*orig_dyld_image_count)(void);
 static int        (*orig_NSIsSymbolNameDefined)(const char *);
 static void      *(*orig_dlopen)(const char *, int);
+static void      *(*orig_dlsym)(void *, const char *);
 static int        (*orig_dladdr)(const void *, Dl_info *);
 
 static BOOL kelen_dyld_active(void) {
@@ -61,6 +62,25 @@ static void *r_dlopen(const char *path, int mode) {
     return orig_dlopen(path, mode);
 }
 
+// Chan dlsym() tra ve con tro cac symbol cua hook framework / cong cu jailbreak.
+static BOOL kelen_symbol_forbidden(const char *symbol) {
+    if (!symbol) return NO;
+    NSString *s = [[NSString stringWithUTF8String:symbol] lowercaseString];
+    for (NSString *k in @[@"mshook", @"hookmessage", @"lhhook", @"ellekit_",
+                          @"rocketbootstrap", @"libhooker", @"substitute",
+                          @"cycript", @"frida", @"%", @"_logos"]) {
+        if ([s containsString:k]) return YES;
+    }
+    return NO;
+}
+
+static void *r_dlsym(void *handle, const char *symbol) {
+    if (kelen_dyld_active() && kelen_symbol_forbidden(symbol)) {
+        return NULL;
+    }
+    return orig_dlsym(handle, symbol);
+}
+
 static int r_dladdr(const void *addr, Dl_info *info) {
     int ret = orig_dladdr(addr, info);
     if (ret == 0 || !kelen_dyld_active()) return ret;
@@ -77,6 +97,7 @@ void Init_KDyld(void) {
         {"_dyld_image_count",      (void *)r_dyld_image_count,    (void **)&orig_dyld_image_count},
         {"NSIsSymbolNameDefined",  (void *)r_NSIsSymbolNameDefined, (void **)&orig_NSIsSymbolNameDefined},
         {"dlopen",                 (void *)r_dlopen,            (void **)&orig_dlopen},
+        {"dlsym",                  (void *)r_dlsym,             (void **)&orig_dlsym},
         {"dladdr",                 (void *)r_dladdr,            (void **)&orig_dladdr}
     };
     rebind_symbols(r, sizeof(r) / sizeof(r[0]));

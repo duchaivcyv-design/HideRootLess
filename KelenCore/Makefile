@@ -9,6 +9,10 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = KelenBypass
 
+# ElleKit rootless quet /var/jb/usr/lib/TweakInject/ de nap tweak.
+# Dat dylib + plist canh nhau tai day; Theos rootless tu nop duong /_var/jb/...
+KelenBypass_INSTALL_PATH = /usr/lib/TweakInject
+
 KelenBypass_FILES = \
     TweakMain.m \
     KelenGate.m \

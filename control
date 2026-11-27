@@ -1,9 +1,10 @@
 Package: com.kelen.deepbypass
-Name: vnodebypass pro
-Version: 1.1.3
+Name: HideRootLess Bypass
+Version: 1.2.0
 Architecture: iphoneos-arm64
-Description: Per-app rootless jailbreak detection bypass, safe residue cleanup, iOS 15.0-18.0 (arm64).
-Maintainer: TaoJB, kelen
-Author: TaoJB, kelen
+Description: Per-app rootless jailbreak detection bypass for iOS 15.0-18.0 (arm64), ElleKit/TweakInject, with Settings (PreferenceLoader) per-app switches and safe residue cleanup.
+Description-vi: Bo qua phat hien jailbreak rootless tung app cho iOS 15.0-18.0 (arm64), ElleKit/TweakInject, cong tac tung app trong Cai dat, don var an toan.
+Maintainer: Kelen
+Author: Kelen
 Section: Tweaks
-Depends: mobilesubstrate, preferenceloader, firmware (>= 14.0), firmware (<= 18.0)
+Depends: ellekit, preferenceloader

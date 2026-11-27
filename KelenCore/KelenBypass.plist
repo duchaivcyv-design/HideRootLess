@@ -4,8 +4,17 @@
 <dict>
 	<key>Filter</key>
 	<dict>
-		<!-- Tweac nap vao tien trinh ung dung; cổng Kelen_BypassActive() bên trong
-		     tự quyết định theo từng app đã bật trong cài đặt (kiểu roothide). -->
+		<!-- ElleKit / libhooker / Substrate CHI nap tweak khi filter khop tien trinh.
+		     Filter rong => khong tien trinh nao duoc nap (nguyen nhan khong an jb).
+		     Ba class nay luon ton tai trong moi app UIKit, nen tweak duoc nap vao
+		     moi tien trinh app; cong Kelen_BypassActive() ben trong van tu bat/tat
+		     theo tung app da chon (roothide style). -->
+		<key>Classes</key>
+		<array>
+			<string>UIApplication</string>
+			<string>UIResponder</string>
+			<string>NSObject</string>
+		</array>
 	</dict>
 </dict>
 </plist>
