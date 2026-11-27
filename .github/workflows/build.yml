@@ -20,22 +20,22 @@ jobs:
 
     - name: Setup Theos SDKs
       run: |
-        # Tải SDK cơ bản
+        # 1. Tải SDK cơ bản
         git clone https://github.com/theos/sdks.git /tmp/theos-sdks
         cp -R /tmp/theos-sdks/*.sdk $HOME/theos/sdks/
         
-        # VÁ CỨNG: Copy file .tbd bạn vừa tạo vào tất cả các SDK
+        # 2. Copy file .tbd vào TẤT CẢ các SDK cho chắc chắn
         for SDK in $HOME/theos/sdks/*.sdk; do
           PF_DIR="$SDK/System/Library/PrivateFrameworks/Preferences.framework"
           mkdir -p "$PF_DIR"
-          # Copy file từ thư mục sdk-patches của repo vào SDK
           cp sdk-patches/Preferences.framework/Preferences.tbd "$PF_DIR/Preferences.tbd"
         done
         
-        # Kiểm tra xem file đã vào đúng chỗ chưa (để xem log trên GitHub)
-        echo "=== Kiểm tra file stub ==="
-        ls -la $HOME/theos/sdks/*.sdk/System/Library/PrivateFrameworks/Preferences.framework/
-
+        # 3. IN RA ĐỂ KIỂM TRA (Quan trọng)
+        echo "=================================================="
+        echo "KIỂM TRA FILE TBD TRONG SDK:"
+        find $HOME/theos/sdks -name "Preferences.tbd" -exec ls -la {} \;
+        echo "=================================================="
     - name: Install Dependencies (ldid & dpkg)
       run: |
         brew install ldid dpkg
