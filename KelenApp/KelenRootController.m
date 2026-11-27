@@ -38,9 +38,11 @@
         return;
     }
     NSPredicate *p = [NSPredicate predicateWithBlock:^BOOL(NSDictionary *a, NSDictionary *b) {
-        return [a[@"name"].lowercaseString containsString:q] ||
-               [a[@"id"].lowercaseString containsString:q];
-    }];
+    NSString *name = a[@"name"];
+    NSString *bid  = a[@"id"];
+    return [name.lowercaseString containsString:q] ||
+           [bid.lowercaseString containsString:q];
+}];
     self.filtered = [self.apps filteredArrayUsingPredicate:p];
 }
 
