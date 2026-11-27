@@ -56,7 +56,7 @@
         @"cleanFooter":     @"Đánh dấu app cần dọn: khi app mở, tweak chỉ xóa file cache/tmp trùng từ khóa dò jailbreak và gỡ từng khóa nghi vấn trong NSUserDefaults, trong đúng container của app. Không đụng /var/jb, tinh chỉnh, bundle .app hay Documents.",
         @"cleanDoneTitle":  @"Đã ghi danh sách dọn",
         @"cleanDoneMessage": @"Các app được đánh dấu sẽ tự dọn ở lần mở tiếp theo. Việc dọn chạy trong tiến trình của chính app mục tiêu.",
-        @"generalHeader":   "CHUNG",
+        @"generalHeader":   @"CHUNG",
         @"whitelistLabel":  @"Chế độ Whitelist (chỉ app được bật mới ẩn)",
         @"whitelistFooter": @"Bật: chỉ app có công tắc bật mới được hook. Tắt (Blacklist): hook cho mọi app trừ app được tắt rõ ràng.",
         @"moduleGlobalHeader": @"Mô-đun toàn cục",
