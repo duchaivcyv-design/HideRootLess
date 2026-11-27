@@ -27,7 +27,6 @@
 // khong khai bao lai o day de tranh loi redeclared tren Theos CI.
 
 @interface KelenAppDetailController ()
-@property (nonatomic, readwrite, copy) NSString *bundleID;
 @property (nonatomic, strong) NSMutableDictionary *prefs;
 @property (nonatomic, strong) NSMutableDictionary *appEntry;
 @property (nonatomic, strong) NSMutableArray *specifiers;
