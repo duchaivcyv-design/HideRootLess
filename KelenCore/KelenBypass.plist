@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Filter</key>
+	<dict>
+		<!-- Chi nap vao tien trinh co UIKit (ung dung nguoi dung).
+		     KHONG dung NSObject vi no khop moi tien trinh he thong (SpringBoard,
+		     assistivetouchd, daemon...) va gay crash fishhook luc nap.
+		     Ben trong, Kelen_TweakShouldSkip() + Kelen_BypassActive() loc tiep. -->
+		<key>Classes</key>
+		<array>
+			<string>UIApplication</string>
+			<string>UIResponder</string>
+		</array>
+	</dict>
+</dict>
+</plist>

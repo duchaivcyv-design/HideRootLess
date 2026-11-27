@@ -1,0 +1,23 @@
+// fishhook.h
+#ifndef fishhook_fishhook_h
+#define fishhook_fishhook_h
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+struct rebinding {
+  const char *name;
+  void *replacement;
+  void **replaced;
+};
+
+int rebind_symbols(struct rebinding rebindings[], size_t rebindings_nel);
+
+#ifdef __cplusplus
+}
+#endif
+#endif //fishhook_fishhook_h

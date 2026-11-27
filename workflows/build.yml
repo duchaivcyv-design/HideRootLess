@@ -1,0 +1,66 @@
+name: Build and Package Theos App
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Setup Theos
+      run: |
+        git clone --recursive https://github.com/theos/theos.git $HOME/theos
+
+    - name: Setup Theos SDKs
+      run: |
+        # 1. Tai SDK co ban
+        git clone https://github.com/theos/sdks.git /tmp/theos-sdks
+        cp -R /tmp/theos-sdks/*.sdk $HOME/theos/sdks/
+
+        # 2. Ban Preferences.tbd vao moi SDK (PrivateFrameworks thieu trong sdk goc)
+        for SDK in $HOME/theos/sdks/*.sdk; do
+          PF_DIR="$SDK/System/Library/PrivateFrameworks/Preferences.framework"
+          mkdir -p "$PF_DIR"
+          cp sdk-patches/Preferences.framework/Preferences.tbd "$PF_DIR/Preferences.tbd"
+        done
+
+        # 3. Kiem tra
+        echo "=================================================="
+        find $HOME/theos/sdks -name "Preferences.tbd" -exec ls -la {} \;
+        echo "=================================================="
+
+    - name: Install Dependencies (ldid & dpkg)
+      run: |
+        brew install ldid dpkg
+
+    - name: Compile and Package
+      run: |
+        export THEOS=$HOME/theos
+        export PATH="$THEOS/bin:$PATH"
+
+        make stage || true
+        find . -name "postinst" -exec chmod 755 {} +
+        find . -name "prerm" -exec chmod 755 {} +
+        find . -name "preinst" -exec chmod 755 {} +
+        find . -name "postrm" -exec chmod 755 {} +
+
+        make package
+
+    - name: Move and Organize Debian Package
+      run: |
+        mkdir -p packages
+        find . -maxdepth 2 -name "*.deb" -exec cp {} packages/ \;
+        ls -la packages/
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: packages
+        path: packages/*.deb
