@@ -17,5 +17,6 @@ HideRootLess_LDFLAGS := -undefined dynamic_lookup
 HideRootLess_CFLAGS := -fobjc-arc
 HideRootLess_INSTALL_PATH := /Applications
 HideRootLess_INFO_PLIST := Resources/Info.plist
+HideRootLess_CODESIGN_FLAGS := -Sentitlements.plist
 
 include $(THEOS_MAKE_PATH)/application.mk
