@@ -1,117 +1,103 @@
 #import "KelenRootController.h"
 #import "KelenStore.h"
 #import "KelenStrings.h"
-#import "KelenDetailController.h"
+
+// Tab "Blacklist": danh sach ung dung da cai, moi dong mot cong tac.
+// Mac dinh TAT; bat moi dong = chi bat an jailbreak cho rieng ung dung do.
+
+@interface KelenRootController () <UISearchBarDelegate>
+@property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, strong) NSArray *apps;
+@property (nonatomic, strong) NSArray *filtered;
+@end
 
 @implementation KelenRootController
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = [KelenStrings t:@"appTitle"];
+    self.title = [KelenStrings t:@"tabBlacklist"];
+
+    self.searchBar = [[UISearchBar alloc] init];
+    self.searchBar.placeholder = [KelenStrings t:@"searchPlaceholder"];
+    self.searchBar.delegate = self;
+    self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.tableView.tableHeaderView = self.searchBar;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self reloadApps];
     [self.tableView reloadData];
 }
 
-#pragma mark - Data
-
-- (NSArray<NSDictionary *> *)presets { return [KelenStore shared].presets; }
-- (NSArray<NSDictionary *> *)apps    { return [KelenStore shared].installedApps; }
-
-- (NSString *)subtitleForApp:(NSDictionary *)app {
-    KelenStore *store = [KelenStore shared];
-    NSMutableDictionary *entry = [store entryForBundleID:app[@"id"]];
-    BOOL enable = [entry[@"Enable"] boolValue];
-    BOOL clean  = [entry[@"CleanResidue"] boolValue];
-
-    NSMutableArray *parts = [NSMutableArray array];
-    [parts addObject:enable ? [KelenStrings t:@"stateOn"] : [KelenStrings t:@"stateOff"]];
-    if (clean) [parts addObject:[KelenStrings t:@"cleanSwitch"]];
-    [parts addObject:[app[@"store"] boolValue] ? [KelenStrings t:@"sourceAppStore"]
-                                                : [KelenStrings t:@"sourceSideload"]];
-    return [parts componentsJoinedByString:@"  •  "];
+- (void)reloadApps {
+    self.apps = [KelenStore shared].installedApps;
+    NSString *q = self.searchBar.text.lowercaseString;
+    if (q.length == 0) {
+        self.filtered = self.apps;
+        return;
+    }
+    NSPredicate *p = [NSPredicate predicateWithBlock:^BOOL(NSDictionary *a, NSDictionary *b) {
+        return [a[@"name"].lowercaseString containsString:q] ||
+               [a[@"id"].lowercaseString containsString:q];
+    }];
+    self.filtered = [self.apps filteredArrayUsingPredicate:p];
 }
 
-#pragma mark - Table view
+#pragma mark - Search
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 3; }
+- (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText {
+    [self reloadApps];
+    [self.tableView reloadData];
+}
+
+#pragma mark - Table
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 1; }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 0) return 1;
-    if (section == 1) return (NSInteger)self.presets.count;
-    return (NSInteger)self.apps.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    if (section == 0) return [KelenStrings t:@"masterLabel"];
-    if (section == 1) return [KelenStrings t:@"presetHeader"];
-    return [KelenStrings t:@"appsHeader"];
+    return (NSInteger)self.filtered.count;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (section == 0) return [KelenStrings t:@"masterFooter"];
-    if (section == 1) return nil;
-    return [NSString stringWithFormat:@"%@\n%@", [KelenStrings t:@"appsFooter"],
+    return [NSString stringWithFormat:@"%@\n%@", [KelenStrings t:@"blacklistFooter"],
                                             [KelenStrings t:@"readyHint"]];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (indexPath.section == 0) {
-        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"master"]
-            ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"master"];
-        cell.textLabel.text = [KelenStrings t:@"masterLabel"];
-        UISwitch *sw = [UISwitch new];
-        sw.on = [KelenStore shared].masterSwitch;
-        [sw addTarget:self action:@selector(masterToggled:) forControlEvents:UIControlEventValueChanged];
-        cell.accessoryView = sw;
-        return cell;
-    }
-
-    if (indexPath.section == 1) {
-        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"preset"]
-            ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"preset"];
-        NSDictionary *p = self.presets[indexPath.row];
-        cell.textLabel.text = [KelenStrings t:p[@"title"]];
-        UISwitch *sw = [UISwitch new];
-        sw.on = [[KelenStore shared] presetActive:p[@"id"]];
-        sw.tag = indexPath.row;
-        [sw addTarget:self action:@selector(presetToggled:) forControlEvents:UIControlEventValueChanged];
-        cell.accessoryView = sw;
-        return cell;
-    }
-
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"app"]
-        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"app"];
-    NSDictionary *app = self.apps[indexPath.row];
+        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"app"];
+
+    NSDictionary *app = self.filtered[indexPath.row];
     cell.textLabel.text = app[@"name"];
-    cell.detailTextLabel.text = [self subtitleForApp:app];
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    cell.detailTextLabel.text = app[@"id"];
+    cell.imageView.image = [UIImage systemImageNamed:@"app"];
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+
+    KelenStore *store = [KelenStore shared];
+    NSMutableDictionary *entry = [store entryForBundleID:app[@"id"]];
+    BOOL on = [entry[@"Enable"] boolValue];
+
+    UISwitch *sw = [UISwitch new];
+    sw.on = on;
+    sw.tag = indexPath.row;
+    [sw addTarget:self action:@selector(appSwitchToggled:) forControlEvents:UIControlEventValueChanged];
+    cell.accessoryView = sw;
     return cell;
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (indexPath.section != 2) return;
-    NSDictionary *app = self.apps[indexPath.row];
-    KelenDetailController *detail = [[KelenDetailController alloc] initWithBundleID:app[@"id"]
-                                                                                 name:app[@"name"]];
-    [self.navigationController pushViewController:detail animated:YES];
-}
-
-#pragma mark - Actions
-
-- (void)masterToggled:(UISwitch *)sw {
-    [KelenStore shared].masterSwitch = sw.on;
-    [[KelenStore shared] save];
-}
-
-- (void)presetToggled:(UISwitch *)sw {
-    NSDictionary *p = self.presets[sw.tag];
-    [[KelenStore shared] applyPreset:p[@"id"] on:sw.on];
-    [[KelenStore shared] save];
-    [self.tableView reloadData];
+- (void)appSwitchToggled:(UISwitch *)sw {
+    NSDictionary *app = self.filtered[sw.tag];
+    KelenStore *store = [KelenStore shared];
+    [store setAppEnabled:sw.on forBundleID:app[@"id"]];
+    BOOL ok = [store save];
+    if (!ok) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:[KelenStrings t:@"writeErrorTitle"]
+                                                                        message:[KelenStrings t:@"writeErrorMessage"]
+                                                                     preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+    }
 }
 
 @end

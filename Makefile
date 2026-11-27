@@ -1,8 +1,8 @@
 # Aggregate:
 #   KelenCore  - tweak dylib chen hook vao tien trinh ung dung dich
 #   HideApp    - preference bundle (muc trong Cai dat, kieu roothide)
-# KelenApp/ la ung dung doc lap: bi sandbox nen khong ghi duoc file plist chung,
-#             KHONG dua vao ban build nay (chi giu lai tham khao).
+#   KelenApp   - ung dung cau hinh doc lap 3 tab: Blacklist / varClean / Setting
+#                (entitlements no-sandbox de ghi plist chung; neu thieu quyen se bao loi)
 # reference/ la ma nguon cu/tham khao, KHONG build.
 
 TARGET := iphone:clang:latest:15.0
@@ -13,5 +13,6 @@ include $(THEOS)/makefiles/common.mk
 
 SUBPROJECTS += KelenCore
 SUBPROJECTS += HideApp
+SUBPROJECTS += KelenApp
 
 include $(THEOS_MAKE_PATH)/aggregate.mk

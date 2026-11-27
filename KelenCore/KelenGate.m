@@ -64,6 +64,22 @@ BOOL Kelen_MasterEnabled(void) {
 BOOL Kelen_BypassActive(void) {
     if (!Kelen_MasterEnabled()) return NO;
     id entry = KelenAppEntry();
+
+    id w = gKelenPrefsCache[@"KelenWhitelistMode"];
+    BOOL whitelist = (w == nil) ? YES : [w boolValue];
+
+    // Che do Blacklist: bat moi app tru app danh dau tat; khong co cau hinh = BAT.
+    if (!whitelist) {
+        if (!entry) return YES;
+        if ([entry isKindOfClass:[NSNumber class]]) return ![entry boolValue];
+        if ([entry isKindOfClass:[NSDictionary class]]) {
+            id enable = entry[@"Enable"];
+            return enable ? ![enable boolValue] : YES;
+        }
+        return YES;
+    }
+
+    // Whitelist (mac dinh): chi bat app danh dau bat (cong tac mac dinh OFF).
     if (!entry) return NO;
     if ([entry isKindOfClass:[NSNumber class]]) return [entry boolValue];
     if ([entry isKindOfClass:[NSDictionary class]]) {

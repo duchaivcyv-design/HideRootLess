@@ -44,7 +44,30 @@
 
         @"readyHint":       @"iOS 15.0 - 18.0 (rootless, arm64). Sau khi đổi, khởi động lại app mục tiêu.",
         @"doneTitle":       @"Đã lưu",
-        @"doneMessage":     @"Cấu hình đã ghi; tweak sẽ áp dụng khi mở lại app."
+        @"doneMessage":     @"Cấu hình đã ghi; tweak sẽ áp dụng khi mở lại app.",
+
+        @"tabBlacklist":    @"Blacklist",
+        @"tabVarClean":     @"varClean",
+        @"tabSetting":      @"Setting",
+        @"searchPlaceholder": @"Tìm theo tên hoặc mã ứng dụng",
+        @"blacklistFooter": @"Mặc định TẮT. Bật công tắc cho app nào thì tweak mới ẩn jailbreak cho riêng app đó; app tắt không bị can thiệp.",
+        @"cleanSelectAll":  @"Chọn tất cả",
+        @"cleanRun":        @"Dọn",
+        @"cleanFooter":     @"Đánh dấu app cần dọn: khi app mở, tweak chỉ xóa file cache/tmp trùng từ khóa dò jailbreak và gỡ từng khóa nghi vấn trong NSUserDefaults, trong đúng container của app. Không đụng /var/jb, tinh chỉnh, bundle .app hay Documents.",
+        @"cleanDoneTitle":  @"Đã ghi danh sách dọn",
+        @"cleanDoneMessage": @"Các app được đánh dấu sẽ tự dọn ở lần mở tiếp theo. Việc dọn chạy trong tiến trình của chính app mục tiêu.",
+        @"generalHeader":   "CHUNG",
+        @"whitelistLabel":  @"Chế độ Whitelist (chỉ app được bật mới ẩn)",
+        @"whitelistFooter": @"Bật: chỉ app có công tắc bật mới được hook. Tắt (Blacklist): hook cho mọi app trừ app được tắt rõ ràng.",
+        @"moduleGlobalHeader": @"Mô-đun toàn cục",
+        @"rulesHeader":     @"Quy tắc varClean",
+        @"rulesTitle":      @"Mở tệp quy tắc bằng Filza",
+        @"rulesOpenMessage": @"Đường dẫn đã sao chép: /var/mobile/Library/Preferences/com.kelen.deepbypass.rules.plist. Hãy mở Filza để xem/chỉnh.",
+        @"termsHeader":     @"Điều khoản",
+        @"termsRowTitle":   @"Điều khoản & điều kiện sử dụng",
+        @"termsFooter":     @"Đọc kỹ trước khi bật cho ứng dụng ngân hàng/thanh toán.",
+        @"writeErrorTitle": @"Không ghi được cấu hình",
+        @"writeErrorMessage": @"App chưa đủ quyền ghi file cấu hình chung. Hãy bật từ Cài đặt → HideRootLess Bypass, hoặc cài bản .deb qua Sileo/Zebra."
     };
     NSDictionary *en = @{
         @"appTitle":         @"HideRootLess Bypass",
@@ -82,7 +105,30 @@
 
         @"readyHint":       @"iOS 15.0 - 18.0 (rootless, arm64). Restart the target app after changing.",
         @"doneTitle":       @"Saved",
-        @"doneMessage":     @"Configuration written; the tweak applies when the target app is reopened."
+        @"doneMessage":     @"Configuration written; the tweak applies when the target app is reopened.",
+
+        @"tabBlacklist":    @"Blacklist",
+        @"tabVarClean":     @"varClean",
+        @"tabSetting":      @"Setting",
+        @"searchPlaceholder": @"Search by name or bundle identifier",
+        @"blacklistFooter": @"OFF by default. Enable a switch to hide jailbreak only for that app; disabled apps are untouched.",
+        @"cleanSelectAll":  @"Select all",
+        @"cleanRun":        @"Clean",
+        @"cleanFooter":     @"Mark apps to clean: on launch the tweak only removes detection-keyword cache/tmp files and flagged NSUserDefaults keys inside that app's own container. It never touches /var/jb, tweaks, the .app bundle or Documents.",
+        @"cleanDoneTitle":  @"Clean list saved",
+        @"cleanDoneMessage": @"Marked apps self-clean on their next launch; cleaning runs inside the target app's own process.",
+        @"generalHeader":   @"GENERAL",
+        @"whitelistLabel":  @"Whitelist mode (only enabled apps are hidden)",
+        @"whitelistFooter": @"On: only switched-on apps are hooked. Off (Blacklist): hook every app except explicitly disabled ones.",
+        @"moduleGlobalHeader": @"Global modules",
+        @"rulesHeader":     @"varClean rules",
+        @"rulesTitle":      @"Open rules file in Filza",
+        @"rulesOpenMessage": @"Path copied: /var/mobile/Library/Preferences/com.kelen.deepbypass.rules.plist. Open Filza to view/edit.",
+        @"termsHeader":     @"Terms",
+        @"termsRowTitle":   @"Terms & conditions",
+        @"termsFooter":     @"Read carefully before enabling banking or payment apps.",
+        @"writeErrorTitle": @"Cannot write configuration",
+        @"writeErrorMessage": @"This app lacks permission to write the shared plist. Enable apps from Settings → HideRootLess Bypass, or install the .deb via Sileo/Zebra."
     };
     NSDictionary *dict = [self isVietnamese] ? vi : en;
     return dict[key] ?: key;

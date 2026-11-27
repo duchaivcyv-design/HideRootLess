@@ -7,6 +7,7 @@ static NSString * const KELEN_RELOAD_NOTIFY = @"com.kelen.deepbypass/ReloadPrefs
 @interface KelenStore ()
 @property (nonatomic, strong) NSMutableDictionary *prefs;
 @property (nonatomic, strong) NSArray *appsCache;
+@property (nonatomic, assign) BOOL lastWriteOK;
 @end
 
 @implementation KelenStore
@@ -31,11 +32,17 @@ static NSString * const KELEN_RELOAD_NOTIFY = @"com.kelen.deepbypass/ReloadPrefs
     _appsCache = nil;
 }
 
-- (void)save {
-    [self.prefs writeToFile:KELEN_PREFS_PATH atomically:YES];
+- (BOOL)save {
+    BOOL ok = [self.prefs writeToFile:KELEN_PREFS_PATH atomically:YES];
+    self.lastWriteOK = ok;
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
                                          (__bridge CFStringRef)KELEN_RELOAD_NOTIFY,
                                          NULL, NULL, YES);
+    return ok;
+}
+
++ (NSString *)rulesFilePath {
+    return @"/var/mobile/Library/Preferences/com.kelen.deepbypass.rules.plist";
 }
 
 #pragma mark - Master
@@ -47,6 +54,31 @@ static NSString * const KELEN_RELOAD_NOTIFY = @"com.kelen.deepbypass/ReloadPrefs
 
 - (void)setMasterSwitch:(BOOL)value {
     self.prefs[@"KelenMasterSwitch"] = @(value);
+}
+
+#pragma mark - Locating mode
+
+- (BOOL)whitelistMode {
+    id v = self.prefs[@"KelenWhitelistMode"];
+    return (v == nil) ? YES : [v boolValue];   // mac dinh Whitelist: chi bat app danh dau
+}
+
+- (void)setWhitelistMode:(BOOL)value {
+    self.prefs[@"KelenWhitelistMode"] = @(value);
+}
+
+#pragma mark - Per-app convenience
+
+- (void)setAppEnabled:(BOOL)on forBundleID:(NSString *)bundleID {
+    NSMutableDictionary *e = [self entryForBundleID:bundleID];
+    e[@"Enable"] = @(on);
+    [self setEntry:e forBundleID:bundleID];
+}
+
+- (void)setAppClean:(BOOL)on forBundleID:(NSString *)bundleID {
+    NSMutableDictionary *e = [self entryForBundleID:bundleID];
+    e[@"CleanResidue"] = @(on);
+    [self setEntry:e forBundleID:bundleID];
 }
 
 #pragma mark - Presets
@@ -114,6 +146,10 @@ static NSString * const KELEN_RELOAD_NOTIFY = @"com.kelen.deepbypass/ReloadPrefs
 - (id)globalValueForKey:(NSString *)key {
     id v = self.prefs[key];
     return v ?: @YES;
+}
+
+- (void)setGlobalValue:(BOOL)value forKey:(NSString *)key {
+    self.prefs[key] = @(value);
 }
 
 #pragma mark - Per-app entries

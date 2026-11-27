@@ -1,4 +1,4 @@
-# HideRootLess Bypass 1.2.0
+# HideRootLess Bypass 1.2.1
 
 Bo qua phat hien jailbreak rootless theo **tung ung dung** (kiểu roothide) cho iOS 15.0 - 18.0, arm64, chay tren ElleKit / TweakInject. Song ngữ Việt / English (xem phần English phía dưới).
 
@@ -32,6 +32,11 @@ Bo qua phat hien jailbreak rootless theo **tung ung dung** (kiểu roothide) cho
 3. Bật công tắc tổng (mặc định bật), chọn mức nhanh (Tiêu chuẩn / Cân bằng / Mạnh nhất / Tàng hình) nếu muốn.
 4. Chạm vào từng app cần ẩn (ZaloPay, app ngân hàng, game...), bật **"Bật ẩn jailbreak cho app"**. Tùy chọn bật/tắt từng mô-đun riêng cho app đó; không chỉnh gì thì theo mức toàn cục.
 5. **Đóng hẳn app mục tiêu** (vuốt khỏi App Switcher) rồi mở lại; tweak chỉ gắn hook khi tiến trình khởi động.
+
+Gói còn kèm ứng dụng độc lập **HideRootLess** trên SpringBoard với 3 tab kiểu roothide:
+- **Blacklist**: ô tìm kiếm + danh sách app, mỗi app một công tắc; **mặc định TẮT**, chỉ app được bật mới bị ẩn jailbreak (ví dụ ZaloPay `vn.com.vng.zalopay`, TPBank `com.fpt.tpb.emobile`, VCB Digibank `com.tumadam.VCBMorde`).
+- **varClean**: chọn app cần dọn tạm trùng từ khóa dò jailbreak; nút Chọn tất cả / Dọn; việc dọn thật chạy trong tiến trình của app khi mở lại.
+- **Setting**: công tắc tổng, chế độ Whitelist (mặc định bật), preset nhanh, 7 mô-đun toàn cục, mở tệp quy tắc bằng Filza, và màn hình **Điều khoản & điều kiện** song ngữ VI/EN (phạm vi, giới hạn kỹ thuật, rủi ro jailbreak, an toàn dữ liệu, giấy phép). Nếu app chưa ghi được plist chung, màn hình Blacklist sẽ báo cảnh báo thay vì im lặng.
 
 ### 3. Kiến trúc và hợp đồng cấu hình
 
@@ -74,14 +79,14 @@ Gói `.deb` nằm trong `packages/`. GitHub Actions `.github/workflows/build.yml
 
 - `KelenCore/KelenBypass.plist` — thêm `Filter.Classes` (sửa lỗi không nạp tweak).
 - `KelenCore/Makefile` — `KelenBypass_INSTALL_PATH = /usr/lib/TweakInject`.
-- `Makefile` gốc — bỏ `SUBPROJECTS += KelenApp`.
-- `control` — phiên bản 1.2.0, bỏ mô tả app độc lập, phụ thuộc `ellekit, preferenceloader`.
+- `Makefile` gốc — gộp lại 3 subproject: `KelenCore`, `HideApp`, `KelenApp`.
+- `control` — phiên bản 1.2.0, phụ thuộc `ellekit, preferenceloader`.
 - `KelenCore/KelenFileSystem.m` — `readdir/closedir/execvp`, alias `stat$INODE64/lstat$INODE64`, mở rộng từ khóa và danh sách tên entry liệt kê thư mục.
 - `KelenCore/KelenDyld.m` — thêm hook `dlsym`.
 - `KelenCore/KelenSysctl.m` — gỡ giả lập `uname()`, thêm `proc_pidpath`.
 - `KelenCore/KelenObjC.m` — `NSURL checkResourceIsReachable...`, hai hook NSFileManager biến thể URL, chặn `objc_getClass/objc_lookUpClass`.
 - `KelenCore/KelenSearchBypassEngine.m` — tinh gọn từ khóa tránh false-positive.
-- `KelenApp/` — không build (giữ nguồn tham khảo); cấu hình dùng bundle `HideApp/`.
+- `KelenApp/` — app cấu hình 3 tab (Blacklist / varClean / Setting) + màn hình Điều khoản; ký bằng `entitlements.plist` (no-sandbox/no-container); `HideApp/` là bundle cấu hình dự phòng trong Cài đặt.
 
 ### 7. Giới hạn
 
@@ -97,7 +102,7 @@ Gói `.deb` nằm trong `packages/`. GitHub Actions `.github/workflows/build.yml
 
 1. **Empty Filter plist = tweak never loaded.** ElleKit/libhooker/Substrate `dlopen` a tweak only when `Filter.Bundles`, `Filter.Classes` or `Filter.Executables` matches the process. The empty `Filter` meant no process loaded the dylib. Fixed with `Filter.Classes = (UIApplication, UIResponder, NSObject)`; per-app enable/disable still enforced inside via `Kelen_BypassActive()`.
 2. **Wrong install directory on rootless.** ElleKit scans `/var/jb/usr/lib/TweakInject/`. Fixed `KelenBypass_INSTALL_PATH = /usr/lib/TweakInject`.
-3. **The standalone configurator app is sandboxed** and cannot write the shared plist, so switches never persisted. Removed from the build (`KelenApp/` kept as reference); configure from **Settings → HideRootLess Bypass** (PreferenceLoader bundle).
+3. **The standalone configurator app was sandboxed** and could not write the shared plist, so switches never persisted. It now ships as `KelenApp` with `entitlements.plist` (no-sandbox/no-container) and shows a write-error alert when the device denies the plist; the PreferenceLoader bundle `HideApp/` remains as a fallback.
 4. **Missing deep-scan hooks + one inconsistent spoof.** Added `readdir`, `execvp`, `stat$INODE64/lstat$INODE64`, `dlsym`, `proc_pidpath`, `NSURL checkResourceIsReachableAndReturnError:`, URL-based `NSFileManager` enumeration, and `objc_getClass/objc_lookUpClass` blocking. Removed the `uname()` spoof (kernel version mismatch itself looks suspicious); trimmed the string filter to avoid false positives.
 
 ### 2. Usage
@@ -107,6 +112,11 @@ Gói `.deb` nằm trong `packages/`. GitHub Actions `.github/workflows/build.yml
 3. Keep the master switch on (default on); pick a preset if desired.
 4. Tap each target app (ZaloPay, banking apps, games...) and enable **"Enable jailbreak hiding for this app"**; optional per-app module overrides.
 5. **Force-quit the target app** and relaunch; hooks attach at process launch only.
+
+The package also installs the standalone **HideRootLess** SpringBoard app with three roothide-style tabs:
+- **Blacklist**: search field plus app list, one switch per app; **OFF by default**, only switched-on apps are hidden (e.g. ZaloPay `vn.com.vng.zalopay`, TPBank `com.fpt.tpb.emobile`, VCB Digibank `com.tumadam.VCBMorde`).
+- **varClean**: mark apps for detection-keyword residue cleanup; Select All / Clean buttons; real cleanup runs inside that app's process on its next launch.
+- **Setting**: master switch, Whitelist mode (default on), presets, seven global modules, Filza rules-file row, and a bilingual VI/EN **Terms & conditions** screen (scope, technical limits, jailbreak risks, data safety, license). A write-failure alert appears if the app cannot persist the shared plist.
 
 ### 3. Configuration contract
 
@@ -127,10 +137,10 @@ Output `.deb` in `packages/`; `.github/workflows/build.yml` builds on a macOS ru
 
 - `KelenCore/KelenBypass.plist` — `Filter.Classes` added.
 - `KelenCore/Makefile` — TweakInject install path.
-- Root `Makefile` — dropped `KelenApp` subproject.
+- Root `Makefile` — three subprojects: `KelenCore`, `HideApp`, `KelenApp`.
 - `control` — 1.2.0, depends `ellekit, preferenceloader`.
 - `KelenCore/KelenFileSystem.m`, `KelenDyld.m`, `KelenSysctl.m`, `KelenObjC.m`, `KelenSearchBypassEngine.m` — hooks and keywords as listed above.
-- `KelenApp/` — not built (reference source only); UI lives in `HideApp/`.
+- `KelenApp/` — three-tab configurator (Blacklist / varClean / Setting) plus the bilingual Terms screen, signed with `entitlements.plist`; `HideApp/` remains the PreferenceLoader fallback bundle.
 
 ### 6. Limitations
 
