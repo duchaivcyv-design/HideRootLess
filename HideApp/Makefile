@@ -9,7 +9,8 @@ include $(THEOS)/makefiles/common.mk
 BUNDLE_NAME = HidePrefs
 
 HidePrefs_FILES = HideAppController.m KelenAppDetailController.m KelenStrings.m
-HidePrefs_INSTALL_PATH = /Library/PreferenceLoader/Preferences
+HidePrefs_INSTALL_PATH = /Library/PreferenceBundles
+HidePrefs_INFO_PLIST = Resources/Info.plist
 HidePrefs_FRAMEWORKS = UIKit Foundation
 HidePrefs_PRIVATE_FRAMEWORKS = Preferences
 HidePrefs_LDFLAGS = -undefined dynamic_lookup

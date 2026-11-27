@@ -9,5 +9,6 @@ include $(THEOS)/makefiles/common.mk
 
 SUBPROJECTS += KelenCore
 SUBPROJECTS += HideApp
+SUBPROJECTS += HideRootLessApp
 
 include $(THEOS_MAKE_PATH)/aggregate.mk
