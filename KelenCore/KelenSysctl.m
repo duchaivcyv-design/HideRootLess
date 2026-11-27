@@ -2,6 +2,7 @@
 #import "fishhook.h"
 #import <sys/sysctl.h>
 #import <sys/proc.h>
+#import <sys/types.h>
 #import <sys/utsname.h>
 #import <string.h>
 #import <stdlib.h>

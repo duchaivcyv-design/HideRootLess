@@ -5,6 +5,7 @@
 #import <Preferences/PSSpecifier.h>
 #import "../Kelen_MasterSync.h"
 #import "KelenStrings.h"
+#import "KelenAppDetailController.h"
 
 // Man hinh chi tiet tung ung dung (kiểu roothide):
 //   Muc 1 - Ẩn app (cong tac Enable)
@@ -22,14 +23,14 @@
 @property (nonatomic, readonly) NSURL *dataContainerURL;
 @end
 
-static const int PSGroupCell  = 0;
-static const int PSSwitchCell = 2;
-static const int PSButtonCell = 11;
+// PSGroupCell / PSSwitchCell / PSButtonCell lay tu <Preferences/PSSpecifier.h> (PSCellType enum),
+// khong khai bao lai o day de tranh loi redeclared tren Theos CI.
 
-@interface KelenAppDetailController : PSListController
+@interface KelenAppDetailController ()
 @property (nonatomic, copy)   NSString *bundleID;
 @property (nonatomic, strong) NSMutableDictionary *prefs;
 @property (nonatomic, strong) NSMutableDictionary *appEntry;
+@property (nonatomic, strong) NSMutableArray *specifiers;
 @end
 
 @implementation KelenAppDetailController

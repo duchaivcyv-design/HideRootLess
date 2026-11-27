@@ -1,4 +1,4 @@
-# HideRootLess Bypass 1.1.1
+# HideRootLess Bypass 1.1.3
 
 Bộ qua phát hiện jailbreak rootless theo **từng ứng dụng** (kiểu roothide), kèm dọn dữ liệu dò quét (var) an toàn. iOS 15.0 - 18.0, arm64, rootless (Dopamine / palera1n / roothide...).
 
@@ -36,6 +36,14 @@ Mở **Cài đặt → HideRootLess Bypass**. Danh sách chỉ liệt kê app ng
 - Chặn `execve`/`posix_spawn` khi đường dẫn chứa công cụ JB (frida, sshd, dropbear, filza, sileo...); chặn `connect` tới cổng local daemon (SSH 22/2222, VNC 5900, Frida 27042/27043, Cycript 31337...).
 - Bộ lọc chuỗi thêm `strcasecmp`/`strncmp`; env thêm `getenv()`.
 - Obj-C thêm: `subpathsOfDirectoryAtPath:error:`, `+dataWithContentsOfFile:`, `+stringWithContentsOfFile:encoding:error:`, và `-[UIApplication canOpenURL:]` chặn scheme `cydia://`, `sileo://`, `zebra://`, `filza://`, `trollstore://`...
+
+### Sửa lỗi biên dịch trên CI Theos (bản 1.1.2)
+
+- `HideApp/HideAppController.m`: bổ sung `@interface HideAppController : PSListController` kèm khai báo `+ (NSArray *)presets`. Trước đây thiếu interface nên `_prefs`, `_userApps`, `_specifiers` không được synthesize và `[[self class] presets]` báo "no visible @interface"; khai báo thêm property `specifiers`.
+- `HideApp/KelenAppDetailController.h` (mới): tách khai báo class ra header để controller cha tham chiếu `[KelenAppDetailController class]` (trước đây chỉ `@class` forward nên báo "receiver for class message is a forward declaration"); `KelenAppDetailController.m` chuyển sang class extension và thêm property `specifiers` cho màn hình chi tiết.
+- `HideApp/Resources/entry.plist`: dùng `PSLinkCell` + `isController` + `viewController = HideAppController` để mục Cài đặt mở đúng màn hình danh sách app.
+- `KelenCore/KelenSysctl.m`: bổ sung `#import <sys/types.h>` cho kiểu `u_int`/`pid_t`.
+- Bản 1.1.3: `HideApp/HideAppController.m` và `HideApp/KelenAppDetailController.m` bỏ khai báo lại `static const int PSGroupCell/PSSwitchCell/PSLinkCell/PSButtonCell`; các hằng này do `<Preferences/PSSpecifier.h>` (enum `PSCellType`) định nghĩa, khai báo trùng gây lỗi "redeclared as different kind of symbol" sau khi các lỗi 1.1.2 được dọn.
 
 ### Cơ chế và hợp đồng cấu hình
 
@@ -117,6 +125,14 @@ Open **Settings → HideRootLess Bypass**. The list contains only user apps inst
 - Blocks `execve`/`posix_spawn` for jailbreak tool paths (frida, sshd, dropbear, filza, sileo...); blocks `connect` to local daemon ports (SSH 22/2222, VNC 5900, Frida 27042/27043, Cycript 31337...).
 - String filter adds `strcasecmp`/`strncmp`; env module adds `getenv()`.
 - Obj-C adds: `subpathsOfDirectoryAtPath:error:`, `+dataWithContentsOfFile:`, `+stringWithContentsOfFile:encoding:error:`, and `-[UIApplication canOpenURL:]` blocking `cydia://`, `sileo://`, `zebra://`, `filza://`, `trollstore://` schemes.
+
+### Theos CI build fixes (1.1.2)
+
+- `HideApp/HideAppController.m`: added `@interface HideAppController : PSListController` and the `+presets` declaration. Without an interface the `_prefs`, `_userApps` and `_specifiers` ivars were never synthesized and `[[self class] presets]` failed with "no visible @interface"; the `specifiers` property is now declared.
+- `HideApp/KelenAppDetailController.h` (new): the class moved to a header so the parent controller can reference `[KelenAppDetailController class]` (a bare `@class` forward declaration produced "receiver for class message is a forward declaration"); the .m now uses a class extension and declares `specifiers` for the detail screen.
+- `HideApp/Resources/entry.plist`: `PSLinkCell` with `isController` and `viewController = HideAppController` so the Settings entry opens the app list.
+- `KelenCore/KelenSysctl.m`: added `<sys/types.h>` for the `u_int`/`pid_t` types.
+- 1.1.3: `HideApp/HideAppController.m` and `HideApp/KelenAppDetailController.m` removed the local `static const int PSGroupCell/PSSwitchCell/PSLinkCell/PSButtonCell` copies; these constants are defined by `<Preferences/PSSpecifier.h>` (enum `PSCellType`), and redeclaring them produced "redeclared as different kind of symbol" errors once the earlier 1.1.2 errors were cleared.
 
 ### Configuration contract
 

@@ -4,9 +4,16 @@
 <dict>
     <key>entry</key>
     <dict>
-        <cell>PSSwitchCell</cell>
-        <defaults>com.kelen.deepbypass</defaults>
-        <label>HideRootLess Bypass</label>
+        <key>cell</key>
+        <string>PSLinkCell</string>
+        <key>isController</key>
+        <true/>
+        <key>viewController</key>
+        <string>HideAppController</string>
+        <key>defaults</key>
+        <string>com.kelen.deepbypass</string>
+        <key>label</key>
+        <string>HideRootLess Bypass</string>
     </dict>
 </dict>
 </plist>

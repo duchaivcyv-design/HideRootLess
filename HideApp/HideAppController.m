@@ -4,8 +4,7 @@
 #import <Preferences/PSSpecifier.h>
 #import "../Kelen_MasterSync.h"
 #import "KelenStrings.h"
-
-@class KelenAppDetailController;
+#import "KelenAppDetailController.h"
 
 // Danh sach ung dung nguoi dung cai (App Store / IPA) qua LaunchServices.
 // Loai bo: app he thong (com.apple, /System), app khong co data container,
@@ -22,13 +21,17 @@
 @property (nonatomic, readonly) NSURL *dataContainerURL;
 @end
 
-static const int PSGroupCell   = 0;
-static const int PSSwitchCell  = 2;
-static const int PSLinkCell    = 4;
+// PSGroupCell / PSSwitchCell / PSLinkCell lay tu <Preferences/PSSpecifier.h> (PSCellType enum),
+// khong khai bao lai o day de tranh loi "redeclared as different kind of symbol" tren Theos CI.
+
+@interface HideAppController : PSListController
++ (NSArray *)presets;
+@end
 
 @interface HideAppController ()
 @property (nonatomic, strong) NSMutableDictionary *prefs;
 @property (nonatomic, strong) NSArray *userApps;
+@property (nonatomic, strong) NSMutableArray *specifiers;
 @end
 
 @implementation HideAppController
@@ -193,6 +196,7 @@ static const int PSLinkCell    = 4;
                                                           detail:[KelenAppDetailController class]
                                                             cell:PSLinkCell edit:Nil];
         [as setProperty:app[@"id"] forKey:@"identifier"];
+        [as setProperty:app[@"name"] forKey:@"name"];
         [as setProperty:[self subtitleForApp:app] forKey:@"subtitleText"];
         [specs addObject:as];
     }
