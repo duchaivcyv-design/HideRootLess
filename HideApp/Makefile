@@ -12,6 +12,7 @@ HidePrefs_FILES = HideAppController.m KelenAppDetailController.m KelenStrings.m
 HidePrefs_INSTALL_PATH = /Library/PreferenceLoader/Preferences
 HidePrefs_FRAMEWORKS = UIKit Foundation
 HidePrefs_PRIVATE_FRAMEWORKS = Preferences
+HidePrefs_LDFLAGS = -undefined dynamic_lookup
 HidePrefs_CFLAGS = -fobjc-arc -w
 
 include $(THEOS_MAKE_PATH)/bundle.mk
