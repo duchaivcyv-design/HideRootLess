@@ -23,6 +23,27 @@ jobs:
         git clone https://github.com/theos/sdks.git /tmp/theos-sdks
         cp -R /tmp/theos-sdks/*.sdk $HOME/theos/sdks/
 
+        # Tạo stub .tbd cho private framework Preferences
+        for SDK in $HOME/theos/sdks/*.sdk; do
+          PF_DIR="$SDK/System/Library/PrivateFrameworks"
+          mkdir -p "$PF_DIR/Preferences.framework"
+          cat > "$PF_DIR/Preferences.framework/Preferences.tbd" <<'EOF'
+        --- !tapi-tbd
+        tbd-version: 4
+        targets: [ arm64-ios ]
+        install-name: '/System/Library/PrivateFrameworks/Preferences.framework/Preferences'
+        current-version: 1
+        compatibility-version: 1
+        exports:
+          - targets: [ arm64-ios ]
+            symbols: []
+        ...
+        EOF
+        done
+
+        # Xác nhận file đã được tạo
+        ls -la $HOME/theos/sdks/*.sdk/System/Library/PrivateFrameworks/Preferences.framework/
+
     - name: Install Dependencies (ldid & dpkg)
       run: |
         brew install ldid dpkg
