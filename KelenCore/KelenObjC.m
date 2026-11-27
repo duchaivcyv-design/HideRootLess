@@ -78,7 +78,7 @@ static void hook(Class cls, SEL sel, IMP newImp, IMP *store) {
     method_setImplementation(m, newImp);
 }
 
-void Init_KObjC(void) {
+__attribute__((constructor)) static void Init_KObjC(void) {
     Class cls = objc_getClass("NSFileManager");
     if (!cls) return;
     hook(cls, @selector(fileExistsAtPath:),                    (IMP)k_exists,      &imp_exists);

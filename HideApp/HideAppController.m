@@ -16,8 +16,9 @@
 @property (nonatomic, readonly) NSString *localizedName;
 @end
 
-static const int PSGroupCell  = 0;
-static const int PSSwitchCell = 2;
+// Khai bao lop controller chinh truoc class extension.
+@interface HideAppController : PSListController
+@end
 
 @interface HideAppController ()
 @property (nonatomic, strong) NSMutableDictionary *prefs;
