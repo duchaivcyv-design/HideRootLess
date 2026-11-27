@@ -3,7 +3,6 @@
 #import <sys/sysctl.h>
 #import <sys/proc.h>
 #import <sys/types.h>
-#import <libproc.h>
 #import <string.h>
 #import <stdlib.h>
 
