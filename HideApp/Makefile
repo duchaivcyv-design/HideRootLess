@@ -1,8 +1,8 @@
-# Preference bundle: danh sach ung dung bat/tat bypass tung app (giao dien cai dat).
-
 TARGET := iphone:clang:latest:15.0
 ARCHS := arm64
 THEOS_PACKAGE_SCHEME := rootless
+
+SYSROOT = $(THEOS)/sdks/iPhoneOS16.5.sdk
 
 include $(THEOS)/makefiles/common.mk
 
