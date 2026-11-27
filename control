@@ -1,0 +1,10 @@
+Package: com.kelen.deepbypass
+Name: HideRootLess Bypass
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Per-app rootless jailbreak detection bypass for iOS 15.0-18.0 (arm64).
+Description-vi: Bo qua phat hien jailbreak rootless, chon tung ung dung, iOS 15.0-18.0 (arm64).
+Maintainer: Kelen
+Author: Kelen
+Section: Tweaks
+Depends: ellekit
