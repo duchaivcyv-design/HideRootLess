@@ -45,7 +45,7 @@ static int (*orig_posix_spawn)(pid_t *, const char *, const void *, const void *
 // Map DIR* -> duong dan cha, de loc ten entry khi doc thu muc (readdir).
 static CFMutableDictionaryRef gKelenOpenDirs = NULL;
 static const CFDictionaryKeyCallBacks kKelenDirKeyCallbacks = {0, NULL, NULL, NULL, NULL, NULL};
-static const CFDictionaryValueCallBacks kKelenDirValueCallbacks = kCFTypeDictionaryValueCallBacks;
+// LỖI ĐÃ SỬA: Xóa dòng khai báo kKelenDirValueCallbacks ở đây vì nó không phải hằng số compile-time.
 static int (*orig_connect)(int, const struct sockaddr *, socklen_t);
 
 static BOOL kelen_fs_active(void) {
@@ -107,14 +107,16 @@ static int r_openat(int fd, const char *p, int flags, ...) {
 }
 static char *r_realpath(const char *p, char *resolved)      { if (kelen_fs_active() && kelen_path_forbidden(p)) { KELEN_DENY(); return NULL; } return orig_realpath(p, resolved); }
 static ssize_t r_readlink(const char *p, char *b, size_t n)  { if (kelen_fs_active() && kelen_path_forbidden(p)) { KELEN_DENY(); return -1; } return orig_readlink(p, b, n); }
+
 static DIR *r_opendir(const char *p) {
     if (kelen_fs_active() && kelen_path_forbidden(p)) { KELEN_DENY(); return NULL; }
     DIR *d = orig_opendir(p);
     if (d && p) {
         if (!gKelenOpenDirs) {
+            // LỖI ĐÃ SỬA: Truyền trực tiếp &kCFTypeDictionaryValueCallBacks
             gKelenOpenDirs = CFDictionaryCreateMutable(kCFAllocatorDefault, 0,
                                                        &kKelenDirKeyCallbacks,
-                                                       &kKelenDirValueCallbacks);
+                                                       &kCFTypeDictionaryValueCallBacks);
         }
         CFDictionarySetValue(gKelenOpenDirs, d,
                               (CFStringRef)[[NSString stringWithUTF8String:p] lowercaseString]);
