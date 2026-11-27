@@ -20,28 +20,21 @@ jobs:
 
     - name: Setup Theos SDKs
       run: |
+        # Tải SDK cơ bản
         git clone https://github.com/theos/sdks.git /tmp/theos-sdks
         cp -R /tmp/theos-sdks/*.sdk $HOME/theos/sdks/
-
+        
+        # VÁ CỨNG: Copy file .tbd bạn vừa tạo vào tất cả các SDK
         for SDK in $HOME/theos/sdks/*.sdk; do
           PF_DIR="$SDK/System/Library/PrivateFrameworks/Preferences.framework"
           mkdir -p "$PF_DIR"
-          printf '%s\n' \
-            '--- !tapi-tbd' \
-            'tbd-version: 4' \
-            'targets: [ arm64-ios ]' \
-            'install-name: /System/Library/PrivateFrameworks/Preferences.framework/Preferences' \
-            'current-version: 1' \
-            'compatibility-version: 1' \
-            'exports:' \
-            '  - targets: [ arm64-ios ]' \
-            '    symbols: []' \
-            '...' \
-            > "$PF_DIR/Preferences.tbd"
+          # Copy file từ thư mục sdk-patches của repo vào SDK
+          cp sdk-patches/Preferences.framework/Preferences.tbd "$PF_DIR/Preferences.tbd"
         done
-
-        # Verify
-        cat $HOME/theos/sdks/*.sdk/System/Library/PrivateFrameworks/Preferences.framework/Preferences.tbd
+        
+        # Kiểm tra xem file đã vào đúng chỗ chưa (để xem log trên GitHub)
+        echo "=== Kiểm tra file stub ==="
+        ls -la $HOME/theos/sdks/*.sdk/System/Library/PrivateFrameworks/Preferences.framework/
 
     - name: Install Dependencies (ldid & dpkg)
       run: |
