@@ -1,0 +1,33 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ arm64-ios, arm64e-ios ]
+install-name: /System/Library/PrivateFrameworks/Preferences.framework/Preferences
+current-version: 1
+compatibility-version: 1
+exports:
+  - targets: [ arm64-ios, arm64e-ios ]
+    symbols: [
+      '_OBJC_CLASS_$_PSListController',
+      '_OBJC_CLASS_$_PSSpecifier',
+      '_OBJC_CLASS_$_PSViewController',
+      '_OBJC_CLASS_$_PSRootController',
+      '_OBJC_CLASS_$_PSDetailController',
+      '_OBJC_CLASS_$_PSListItemsController',
+      '_OBJC_CLASS_$_PSSwitchTableCell',
+      '_OBJC_CLASS_$_PSLinkCell',
+      '_OBJC_CLASS_$_PSButtonCell',
+      '_OBJC_CLASS_$_PSTextFieldSpecifier',
+      '_OBJC_METACLASS_$_PSListController',
+      '_OBJC_METACLASS_$_PSSpecifier',
+      '_OBJC_METACLASS_$_PSViewController',
+      '_OBJC_METACLASS_$_PSRootController',
+      '_OBJC_IVAR_$_PSListController._specifiers',
+      '_OBJC_IVAR_$_PSSpecifier._name',
+      '_OBJC_IVAR_$_PSSpecifier._propertyDictionary',
+      '_OBJC_IVAR_$_PSSpecifier._values',
+      '_OBJC_IVAR_$_PSSpecifier._getter',
+      '_OBJC_IVAR_$_PSSpecifier._setter',
+      '_OBJC_IVAR_$_PSSpecifier._target',
+      '_OBJC_IVAR_$_PSViewController._rootController',
+    ]
+...
