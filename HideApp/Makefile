@@ -2,18 +2,13 @@ TARGET := iphone:clang:latest:15.0
 ARCHS := arm64
 THEOS_PACKAGE_SCHEME := rootless
 
-SYSROOT = $(THEOS)/sdks/iPhoneOS16.5.sdk
-
 include $(THEOS)/makefiles/common.mk
 
-BUNDLE_NAME = HidePrefs
+APPLICATION_NAME := HideRootLess
+HideRootLess_FILES := main.m
+HideRootLess_FRAMEWORKS := UIKit Foundation
+HideRootLess_CFLAGS := -fobjc-arc
+HideRootLess_INSTALL_PATH := /Applications
+HideRootLess_INFO_PLIST := Resources/Info.plist
 
-HidePrefs_FILES = HideAppController.m KelenAppDetailController.m KelenStrings.m
-HidePrefs_INSTALL_PATH = /Library/PreferenceBundles
-HidePrefs_INFO_PLIST = Resources/Info.plist
-HidePrefs_FRAMEWORKS = UIKit Foundation
-HidePrefs_PRIVATE_FRAMEWORKS = Preferences
-HidePrefs_LDFLAGS = -undefined dynamic_lookup
-HidePrefs_CFLAGS = -fobjc-arc -w
-
-include $(THEOS_MAKE_PATH)/bundle.mk
+include $(THEOS_MAKE_PATH)/application.mk
