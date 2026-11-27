@@ -12,7 +12,7 @@ static const char *(*orig_dyld_image_name)(uint32_t);
 static uint32_t   (*orig_dyld_image_count)(void);
 static int        (*orig_NSIsSymbolNameDefined)(const char *);
 static void      *(*orig_dlopen)(const char *, int);
-static int        (*orig_dladdr)(const void *, struct Dl_info *);
+static int        (*orig_dladdr)(const void *, Dl_info *);
 
 static BOOL kelen_dyld_active(void) {
     return Kelen_BypassActive() && Kelen_ModuleActive(@"KelenHookDyld");
@@ -61,7 +61,7 @@ static void *r_dlopen(const char *path, int mode) {
     return orig_dlopen(path, mode);
 }
 
-static int r_dladdr(const void *addr, struct Dl_info *info) {
+static int r_dladdr(const void *addr, Dl_info *info) {
     int ret = orig_dladdr(addr, info);
     if (ret == 0 || !kelen_dyld_active()) return ret;
     if (info && kelen_image_forbidden(info->dli_fname)) {
